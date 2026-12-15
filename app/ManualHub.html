@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual Hub – ระบบรวบรวมเอกสาร Instruction Manual</title>
+<style>
+:root{
+  --navy:#0b1f3a; --navy2:#13315c; --accent:#0ea5e9; --accent2:#0284c7;
+  --bg:#f4f6fa; --card:#fff; --line:#e3e8ef; --text:#1e293b; --muted:#64748b;
+  --ok:#059669; --okbg:#d1fae5; --warn:#b45309; --warnbg:#fef3c7;
+  --bad:#dc2626; --badbg:#fee2e2; --sub:#2563eb; --subbg:#dbeafe; --na:#64748b; --nabg:#e2e8f0;
+  --r:12px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:"Segoe UI","Leelawadee UI","Sarabun","Noto Sans Thai",system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:16px;height:56px;padding:0 20px;background:var(--navy);color:#fff}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.3px;font-size:16px}
+.brand .logo{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#6366f1);display:grid;place-items:center;font-size:15px}
+.brand{white-space:nowrap}.brand small{display:block;font-weight:400;font-size:11px;opacity:.7;letter-spacing:0}
+.top .proj{margin-left:8px}
+.top select{background:var(--navy2);border:1px solid #2b4a75;color:#fff;border-radius:8px;padding:6px 10px;min-width:220px}
+.tabs{display:flex;gap:4px;margin-left:12px}
+.tabs button{background:none;border:0;color:#cbd5e1;padding:8px 14px;border-radius:8px;white-space:nowrap}
+.tabs button.on{background:var(--navy2);color:#fff}
+.tabs button:hover{color:#fff}
+.spacer{flex:1}
+.conn{font-size:12px;opacity:.85;display:flex;align-items:center;gap:6px;max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{width:8px;height:8px;border-radius:50%;background:#22c55e;flex:none}
+.dot.demo{background:#f59e0b}
+.userchip{white-space:nowrap;display:flex;align-items:center;gap:8px;background:var(--navy2);border-radius:20px;padding:4px 12px 4px 4px;border:0;color:#fff}
+.avatar{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:12px;color:#fff}
+
+/* layout */
+.wrap{display:grid;grid-template-columns:270px 1fr;min-height:calc(100vh - 56px)}
+.side{background:#fff;border-right:1px solid var(--line);padding:16px 12px;position:sticky;top:56px;height:calc(100vh - 56px);overflow:auto}
+.main{padding:20px 28px 60px;min-width:0}
+.side h4{margin:4px 8px 10px;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)}
+.secbtn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:10px;margin-bottom:4px}
+.secbtn:hover{background:#f1f5f9}
+.secbtn.on{background:#e0f2fe}
+.secletter{width:36px;height:36px;border-radius:10px;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:800;font-size:16px;flex:none}
+.secbtn .t{font-weight:600;font-size:13px;line-height:1.25}
+.secbtn .s{font-size:12px;color:var(--muted)}
+.ring{margin-left:auto;flex:none}
+.side .filters{margin-top:18px;padding:12px 8px;border-top:1px solid var(--line)}
+.side label{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:13px}
+.side input[type=search],.side select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;margin:4px 0}
+
+/* cards */
+.pagehead{display:flex;align-items:flex-end;gap:16px;margin-bottom:18px}
+.pagehead h1{margin:0;font-size:22px}
+.pagehead .sub{color:var(--muted);font-size:13px;margin-top:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin-bottom:16px;overflow:hidden}
+.chhead{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);background:#fbfcfe}
+.chno{font-weight:800;color:var(--accent2);font-size:15px;min-width:34px}
+.chtitle{font-weight:700;font-size:15px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:20px;background:#eef2f7;color:#334155;white-space:nowrap}
+.badge i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.bar{height:6px;background:#e9eef5;border-radius:6px;overflow:hidden;width:140px;display:flex}
+.bar span{display:block;height:100%}
+.pct{font-size:12px;color:var(--muted);min-width:70px;text-align:right}
+
+table{width:100%;border-collapse:collapse}
+td,th{padding:9px 12px;border-bottom:1px solid #f0f3f7;text-align:left;vertical-align:middle}
+th{font-size:11.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px;background:#fff}
+tr.grp td{background:#f8fafc;font-weight:700;font-size:12.5px;color:#334155;padding:7px 12px}
+tr.item:hover td{background:#fafcff}
+tr.item.drag td{background:#e0f2fe!important}
+tr.mine td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.no{font-weight:700;color:#334155;white-space:nowrap;width:70px}
+.ttl{font-weight:600}
+.docno{font-size:12px;color:var(--muted)}
+.fname{font-size:12px;color:#334155;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta{font-size:11.5px;color:var(--muted)}
+.pill{display:inline-block;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:20px;white-space:nowrap}
+.st-missing{background:var(--warnbg);color:var(--warn)}
+.st-submitted{background:var(--subbg);color:var(--sub)}
+.st-approved{background:var(--okbg);color:var(--ok)}
+.st-rejected{background:var(--badbg);color:var(--bad)}
+.st-na{background:var(--nabg);color:var(--na)}
+.note{font-size:11.5px;color:var(--bad);margin-top:3px}
+.acts{white-space:nowrap;text-align:right}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 11px;font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:#b8c4d4}
+.btn.pri{background:var(--accent2);border-color:var(--accent2);color:#fff}
+.btn.pri:hover{background:#0369a1}
+.btn.ok{color:var(--ok)} .btn.bad{color:var(--bad)}
+.btn.big{padding:11px 18px;font-size:14px;border-radius:10px}
+.btn.ghost{background:none;border-color:transparent;color:var(--muted)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.iconbtn{border:0;background:none;padding:4px 6px;border-radius:6px;color:var(--muted)}
+.iconbtn:hover{background:#eef2f7;color:var(--text)}
+
+/* dashboard */
+.grid{display:grid;gap:16px}
+.g4{grid-template-columns:repeat(4,1fr)} .g2{grid-template-columns:1fr 1fr}
+.kpi{padding:16px 18px}
+.kpi .k{font-size:12px;color:var(--muted);font-weight:600}
+.kpi .v{font-size:28px;font-weight:800;margin-top:4px}
+.kpi .h{font-size:12px;color:var(--muted)}
+.pad{padding:16px 18px}
+.card h3{margin:0 0 12px;font-size:15px}
+.log{font-size:12.5px;max-height:420px;overflow:auto}
+.log div{padding:7px 0;border-bottom:1px dashed var(--line)}
+.log b{font-weight:600}
+
+/* forms */
+.form{display:grid;grid-template-columns:repeat(2,1fr);gap:12px 16px}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:600}
+.form input,.form select,.form textarea{padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:14px;color:var(--text);font-weight:400}
+.form .full{grid-column:1/-1}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:8px 0}
+.chk small{display:block;color:var(--muted)}
+
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(11,31,58,.55);display:grid;place-items:center;z-index:50;padding:20px}
+.dialog{background:#fff;border-radius:16px;width:min(620px,100%);max-height:92vh;overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.3)}
+.dialog .dh{padding:18px 22px;border-bottom:1px solid var(--line);font-weight:700;font-size:16px}
+.dialog .db{padding:18px 22px}
+.dialog .df{padding:14px 22px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+
+/* welcome */
+.welcome{min-height:100vh;display:grid;place-items:center;background:radial-gradient(1200px 600px at 20% 0%,#1d4ed8 0%,transparent 60%),var(--navy);padding:24px}
+.wbox{background:#fff;border-radius:20px;max-width:760px;width:100%;padding:36px 40px;box-shadow:0 40px 100px rgba(0,0,0,.35)}
+.wbox h1{margin:12px 0 6px;font-size:26px}
+.wbox p{color:var(--muted);line-height:1.6}
+.path{font-family:Consolas,monospace;background:#f1f5f9;border:1px dashed #cbd5e1;padding:10px 12px;border-radius:8px;font-size:13px;display:flex;justify-content:space-between;gap:8px;align-items:center;word-break:break-all}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0}
+.step{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:14px;font-size:13px}
+.step b{display:block;color:var(--accent2);font-size:12px;margin-bottom:4px}
+.warnbox{background:var(--warnbg);color:#78350f;border-radius:10px;padding:10px 14px;font-size:13px;margin-top:14px}
+
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:11px 18px;border-radius:10px;z-index:60;font-size:13.5px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.progress{font-family:Consolas,monospace;font-size:12px;background:#0b1220;color:#a5f3fc;border-radius:10px;padding:12px 14px;max-height:260px;overflow:auto;white-space:pre-wrap}
+iframe.preview{width:100%;height:640px;border:1px solid var(--line);border-radius:10px;background:#525659}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+@media (max-width:1000px){.wrap{grid-template-columns:1fr}.side{position:static;height:auto}.g4{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr}.steps{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal"></div>
+<div id="toast" class="toast hidden"></div>
+
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="template.js"></script>
+<script>
+'use strict';
+/* =========================================================================
+   Manual Hub – prototype
+   - ไม่ต้องติดตั้งโปรแกรม / ไม่ใช้ cmd / PowerShell: เปิดไฟล์นี้ด้วย Edge หรือ Chrome
+   - เก็บไฟล์ทั้งหมดใน Folder กลาง (File System Access API)
+   - หลายคนใช้พร้อมกันได้: สถานะเอกสารแยกเป็นไฟล์ละ 1 รายการ (_data/items/<id>.json)
+   ========================================================================= */
+
+const SHARE_HINT = String.raw`\\192.168.0.26\electrical-ds\2 DESIGN DRAWINGS\INSTRUCTION MANUAL`;
+const DATA = '_data';
+const STATUS = {
+  missing:   { th: 'ยังไม่ส่ง',   cls: 'st-missing',   color: '#f59e0b' },
+  submitted: { th: 'รอตรวจ',     cls: 'st-submitted', color: '#3b82f6' },
+  approved:  { th: 'อนุมัติแล้ว', cls: 'st-approved',  color: '#10b981' },
+  rejected:  { th: 'ส่งกลับแก้ไข', cls: 'st-rejected',  color: '#ef4444' },
+  na:        { th: 'ไม่ใช้ (N/A)', cls: 'st-na',        color: '#94a3b8' }
+};
+
+/* ---------------- helpers ---------------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+const split = p => String(p || '').split('/').filter(Boolean);
+const safeName = s => String(s).replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim().slice(0, 120);
+const fmtDate = t => t ? new Date(t).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+const fmtSize = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.remove('hidden'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.add('hidden'), ms); }
+
+/* ---------------- tiny IndexedDB (เก็บ handle ของโฟลเดอร์กลาง) ---------------- */
+const idb = {
+  db() { return new Promise((res, rej) => { const r = indexedDB.open('manualhub', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
+  async get(k) { const d = await this.db(); return new Promise(res => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(undefined); }); },
+  async set(k, v) { const d = await this.db(); return new Promise(res => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = res; t.onerror = res; }); }
+};
+
+/* ---------------- storage: Folder กลาง ---------------- */
+class FsStore {
+  constructor(root) { this.root = root; this.kind = 'fs'; this.label = root.name; }
+  async dir(path, create = false) { let h = this.root; for (const p of split(path)) h = await h.getDirectoryHandle(p, { create }); return h; }
+  async fh(path, create = false) { const ps = split(path); const n = ps.pop(); return (await this.dir(ps.join('/'), create)).getFileHandle(n, { create }); }
+  async readFile(path) { return (await this.fh(path)).getFile(); }
+  async readJSON(path) { try { return JSON.parse(await (await this.readFile(path)).text()); } catch (e) { return null; } }
+  async writeFile(path, data) { const w = await (await this.fh(path, true)).createWritable(); await w.write(data); await w.close(); }
+  async writeJSON(path, o) { return this.writeFile(path, new Blob([JSON.stringify(o, null, 2)], { type: 'application/json' })); }
+  async list(path, kind) { let d; try { d = await this.dir(path); } catch { return []; } const out = []; for await (const [n, h] of d.entries()) if (h.kind === kind) out.push(n); return out; }
+  async remove(path) { const ps = split(path); const n = ps.pop(); try { await (await this.dir(ps.join('/'))).removeEntry(n); } catch {} }
+}
+/* storage: โหมดสาธิต (ในหน่วยความจำ) */
+class MemStore {
+  constructor() { this.files = new Map(); this.kind = 'mem'; this.label = 'โหมดสาธิต (ข้อมูลไม่ถูกบันทึก)'; }
+  norm(p) { return split(p).join('/'); }
+  async readFile(p) { const b = this.files.get(this.norm(p)); if (!b) throw new Error('not found'); return b; }
+  async readJSON(p) { try { return JSON.parse(await (await this.readFile(p)).text()); } catch { return null; } }
+  async writeFile(p, data) { this.files.set(this.norm(p), data instanceof Blob ? data : new Blob([data])); }
+  async writeJSON(p, o) { return this.writeFile(p, new Blob([JSON.stringify(o)], { type: 'application/json' })); }
+  async list(path, kind) {
+    const pre = this.norm(path); const set = new Set();
+    for (const k of this.files.keys()) {
+      if (pre && !k.startsWith(pre + '/')) continue;
+      const rest = split(pre ? k.slice(pre.length + 1) : k);
+      if (kind === 'directory' && rest.length > 1) set.add(rest[0]);
+      if (kind === 'file' && rest.length === 1) set.add(rest[0]);
+    }
+    return [...set];
+  }
+  async remove(p) { this.files.delete(this.norm(p)); }
+}
+
+/* ---------------- state ---------------- */
+const S = {
+  store: null, projects: [], project: null, items: {}, log: [],
+  view: 'checklist', sec: 0, q: '', mine: false, stFilter: '',
+  user: JSON.parse(localStorage.getItem('mh_user') || 'null'),
+  buildOut: null
+};
+const depts = () => (S.project?.departments || MH_DEPARTMENTS);
+const dept = id => depts().find(d => d.id === id) || { id, th: id, en: id, color: '#64748b' };
+const itemState = id => S.items[id] || { status: 'missing' };
+const isReviewer = () => !!(S.user && (S.user.reviewer || S.user.dept === 'DC'));
+
+function numbering(p = S.project) {
+  const rows = [];
+  p.sections.forEach((s, si) => s.chapters.forEach((c, ci) => c.items.forEach((it, ii) =>
+    rows.push({ s, c, it, si, ci, ii, no: `${s.code}${ci + 1}.${ii + 1}` }))));
+  return rows;
+}
+function stats(rows) {
+  const r = { total: rows.length, missing: 0, submitted: 0, approved: 0, rejected: 0, na: 0 };
+  rows.forEach(x => r[itemState(x.it.id).status]++);
+  r.done = r.approved + r.na; r.pct = r.total ? Math.round(r.done / r.total * 100) : 0;
+  return r;
+}
+
+/* ---------------- project I/O ---------------- */
+function newProjectFromTemplate(info) {
+  return {
+    schema: 1, jobNo: info.jobNo, info, departments: MH_DEPARTMENTS,
+    createdAt: Date.now(), createdBy: S.user?.name || '',
+    sections: MH_TEMPLATE.map(s => ({
+      id: uid(), code: s.code, title: s.title, th: s.th,
+      chapters: s.chapters.map(c => ({ id: uid(), title: c.title, owner: c.owner,
+        items: c.items.map(i => ({ id: uid(), title: i.title, docNo: i.docNo, group: i.group })) }))
+    }))
+  };
+}
+async function loadProjects() {
+  const dirs = await S.store.list('', 'directory');
+  const out = [];
+  for (const d of dirs) { if (d.startsWith('_')) continue; const p = await S.store.readJSON(`${d}/${DATA}/project.json`); if (p) out.push({ folder: d, jobNo: p.jobNo, name: p.info?.projectName || '' }); }
+  S.projects = out.sort((a, b) => a.jobNo.localeCompare(b.jobNo));
+}
+async function openProject(folder) {
+  const p = await S.store.readJSON(`${folder}/${DATA}/project.json`);
+  if (!p) return toast('ไม่พบ project.json');
+  p.folder = folder; S.project = p; localStorage.setItem('mh_last', folder);
+  await refreshItems(); render();
+}
+async function saveProject() {
+  const p = { ...S.project }; delete p.folder;
+  await S.store.writeJSON(`${S.project.folder}/${DATA}/project.json`, p);
+}
+async function refreshItems() {
+  const base = `${S.project.folder}/${DATA}/items`;
+  const files = await S.store.list(base, 'file');
+  const items = {};
+  await Promise.all(files.filter(f => f.endsWith('.json')).map(async f => { const o = await S.store.readJSON(`${base}/${f}`); if (o) items[f.slice(0, -5)] = o; }));
+  S.items = items;
+  const lf = (await S.store.list(`${S.project.folder}/${DATA}/log`, 'file')).sort().reverse().slice(0, 80);
+  S.log = (await Promise.all(lf.map(f => S.store.readJSON(`${S.project.folder}/${DATA}/log/${f}`)))).filter(Boolean);
+}
+async function saveItem(id, st) {
+  S.items[id] = st;
+  await S.store.writeJSON(`${S.project.folder}/${DATA}/items/${id}.json`, st);
+}
+async function addLog(action, row, text = '') {
+  const e = { t: Date.now(), user: S.user.name, dept: S.user.dept, action, no: row?.no || '', title: row?.it.title || '', text };
+  S.log.unshift(e);
+  const name = new Date(e.t).toISOString().replace(/[:.]/g, '-') + '_' + uid() + '.json';
+  await S.store.writeJSON(`${S.project.folder}/${DATA}/log/${name}`, e);
+}
+function itemFolder(r) {
+  return [S.project.folder, safeName(`${r.s.code}-${r.s.title}`), safeName(`${r.s.code}${r.ci + 1}-${r.c.title}`)].join('/');
+}
+
+/* ---------------- actions on items ---------------- */
+async function uploadTo(row, file) {
+  const ext = (file.name.match(/\.[^.]+$/) || [''])[0].toLowerCase();
+  if (!['.pdf', '.jpg', '.jpeg', '.png'].includes(ext)) {
+    if (!confirm(`ไฟล์ ${ext || '(ไม่มีนามสกุล)'} จะไม่ถูกรวมเข้าเล่ม Manual อัตโนมัติ (รองรับ PDF / JPG / PNG)\nแนะนำให้ Save as PDF ก่อน — ต้องการอัปโหลดต่อหรือไม่?`)) return;
+  }
+  const prev = itemState(row.it.id);
+  const folder = itemFolder(row);
+  const fname = safeName(`${row.no} ${row.it.title}${row.it.group ? ' - ' + row.it.group : ''}`) + ext;
+  if (prev.file) {   // เก็บเวอร์ชันเก่าไว้ใน _archive
+    try { const old = await S.store.readFile(prev.file); await S.store.writeFile(`${S.project.folder}/_archive/${row.no}_${Date.now()}_${split(prev.file).pop()}`, old); if (prev.file !== `${folder}/${fname}`) await S.store.remove(prev.file); } catch {}
+  }
+  await S.store.writeFile(`${folder}/${fname}`, file);
+  const rev = prev.file ? (prev.rev ?? 0) + 1 : 0;
+  await saveItem(row.it.id, {
+    status: 'submitted', file: `${folder}/${fname}`, original: file.name, size: file.size, rev,
+    by: S.user.name, dept: S.user.dept, at: Date.now(), note: '',
+    history: [...(prev.history || []), { t: Date.now(), user: S.user.name, action: 'upload', note: file.name }]
+  });
+  await addLog('upload', row, file.name);
+  toast(`อัปโหลด ${row.no} เรียบร้อย`); render();
+}
+async function setStatus(row, status, note = '') {
+  const prev = itemState(row.it.id);
+  await saveItem(row.it.id, { ...prev, status, note, reviewer: S.user.name, reviewedAt: Date.now(),
+    history: [...(prev.history || []), { t: Date.now(), user: S.user.name, action: status, note }] });
+  await addLog(status, row, note); render();
+}
+async function viewFile(row) {
+  const st = itemState(row.it.id); if (!st.file) return;
+  const blob = await S.store.readFile(st.file);
+  const type = st.file.endsWith('.pdf') ? 'application/pdf' : blob.type;
+  window.open(URL.createObjectURL(new Blob([blob], { type })), '_blank');
+}
+
+/* ======================= RENDER ======================= */
+function render() {
+  if (!S.store) return renderWelcome();
+  if (!S.user) return renderProfile(true);
+  const app = $('#app');
+  const dotCls = S.store.kind === 'fs' ? 'dot' : 'dot demo';
+  app.innerHTML = `
+  <div class="top">
+    <div class="brand"><div class="logo">📘</div><div>Manual Hub<small>Instruction Manual Builder</small></div></div>
+    <div class="proj"><select id="projSel">
+      ${S.projects.map(p => `<option value="${esc(p.folder)}" ${S.project?.folder === p.folder ? 'selected' : ''}>${esc(p.jobNo)} — ${esc(p.name)}</option>`).join('')}
+      <option value="__new">＋ สร้าง Project ใหม่…</option>
+    </select></div>
+    ${S.project ? `<div class="tabs">
+      ${[['checklist', 'รายการเอกสาร'], ['dashboard', 'ภาพรวม'], ['build', 'สร้างเล่ม Manual'], ['settings', 'ตั้งค่า Project']]
+        .map(([k, t]) => `<button data-view="${k}" class="${S.view === k ? 'on' : ''}">${t}</button>`).join('')}
+    </div>` : ''}
+    <div class="spacer"></div>
+    <div class="conn" title="${esc(S.store.label)}"><span class="${dotCls}"></span>${esc(S.store.label)}</div>
+    <button class="iconbtn" id="refreshBtn" title="โหลดข้อมูลล่าสุด" style="color:#cbd5e1">⟳</button>
+    <button class="userchip" id="userBtn"><span class="avatar" style="background:${dept(S.user.dept).color}">${esc(S.user.name.slice(0, 2).toUpperCase())}</span>${esc(S.user.name)} · ${esc(dept(S.user.dept).th)}</button>
+  </div>
+  ${S.project ? `<div class="wrap">${renderSide()}<div class="main" id="main">${renderMain()}</div></div>`
+    : `<div class="empty"><h2>ยังไม่มี Project</h2><p>เริ่มจากสร้าง Project ใหม่ (เช่น Job No. PP0990D) ระบบจะสร้างรายการเอกสารตาม Template 4 Section ให้อัตโนมัติ</p><button class="btn pri big" id="newProjBtn">＋ สร้าง Project ใหม่</button></div>`}
+  `;
+  bindTop();
+}
+
+function ringSVG(pct, size = 34) {
+  const r = (size - 6) / 2, c = 2 * Math.PI * r;
+  return `<svg class="ring" width="${size}" height="${size}"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="#e5eaf1" stroke-width="4"/>
+  <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${pct === 100 ? '#10b981' : '#0ea5e9'}" stroke-width="4" stroke-linecap="round"
+   stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - pct / 100)}" transform="rotate(-90 ${size/2} ${size/2})"/>
+  <text x="50%" y="54%" text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="700" fill="#334155">${pct}%</text></svg>`;
+}
+function stackBar(st, w = 140) {
+  if (!st.total) return `<div class="bar" style="width:${w}px"></div>`;
+  return `<div class="bar" style="width:${w}px">${['approved', 'na', 'submitted', 'rejected'].map(k =>
+    st[k] ? `<span style="width:${st[k] / st.total * 100}%;background:${STATUS[k].color}"></span>` : '').join('')}</div>`;
+}
+
+function renderSide() {
+  const rows = numbering();
+  return `<aside class="side">
+    <h4>Sections</h4>
+    ${S.project.sections.map((s, i) => { const st = stats(rows.filter(r => r.si === i));
+      return `<button class="secbtn ${S.view === 'checklist' && S.sec === i ? 'on' : ''}" data-sec="${i}">
+        <span class="secletter">${esc(s.code)}</span>
+        <span><span class="t">${esc(s.title)}</span><br><span class="s">${esc(s.th || '')} · ${st.done}/${st.total}</span></span>
+        ${ringSVG(st.pct)}</button>`; }).join('')}
+    <div class="filters">
+      <h4 style="margin-left:0">ตัวกรอง</h4>
+      <input type="search" id="q" placeholder="ค้นหาชื่อเอกสาร / Doc No." value="${esc(S.q)}">
+      <select id="stF"><option value="">ทุกสถานะ</option>${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${S.stFilter === k ? 'selected' : ''}>${v.th}</option>`).join('')}</select>
+      <label><input type="checkbox" id="mineF" ${S.mine ? 'checked' : ''}> เฉพาะงานของฝ่ายฉัน (${esc(dept(S.user.dept).th)})</label>
+    </div>
+    <div class="filters" style="font-size:12px;color:var(--muted);line-height:1.6">
+      ${Object.entries(STATUS).map(([k, v]) => `<div><span class="pill ${v.cls}">${v.th}</span></div>`).join('')}
+    </div>
+  </aside>`;
+}
+
+function renderMain() {
+  if (S.view === 'dashboard') return renderDashboard();
+  if (S.view === 'build') return renderBuild();
+  if (S.view === 'settings') return renderSettings();
+  return renderChecklist();
+}
+
+function renderChecklist() {
+  const sec = S.project.sections[S.sec];
+  const all = numbering().filter(r => r.si === S.sec);
+  const q = S.q.toLowerCase();
+  const visible = r => (!q || (r.no + ' ' + r.it.title + ' ' + r.it.docNo + ' ' + r.it.group).toLowerCase().includes(q))
+    && (!S.mine || r.c.owner === S.user.dept) && (!S.stFilter || itemState(r.it.id).status === S.stFilter);
+  const st = stats(all);
+  return `
+  <div class="pagehead"><div><h1>Section ${esc(sec.code)} · ${esc(sec.title)}</h1>
+    <div class="sub">${esc(sec.th || '')} — เสร็จแล้ว ${st.done}/${st.total} รายการ · รอตรวจ ${st.submitted} · ยังไม่ส่ง ${st.missing} · ส่งกลับ ${st.rejected}</div></div>
+    <div class="spacer"></div>${stackBar(st, 220)}</div>
+  ${sec.chapters.map((c, ci) => {
+    const rows = all.filter(r => r.ci === ci); const vis = rows.filter(visible); const cs = stats(rows);
+    if (!vis.length && (q || S.mine || S.stFilter)) return '';
+    const d = dept(c.owner); let lastGroup = null;
+    return `<div class="card">
+      <div class="chhead"><span class="chno">${esc(sec.code)}${ci + 1}</span><span class="chtitle">${esc(c.title)}</span>
+        <span class="badge"><i style="background:${d.color}"></i>ผู้รับผิดชอบ: ${esc(d.th)}</span>
+        <span class="spacer"></span>${stackBar(cs)}<span class="pct">${cs.done}/${cs.total}</span></div>
+      <table><thead><tr><th>No.</th><th>เอกสาร</th><th>สถานะ</th><th>ไฟล์</th><th>ส่งโดย</th><th></th></tr></thead><tbody>
+      ${vis.map(r => {
+        let g = '';
+        if (r.it.group && r.it.group !== lastGroup) g = `<tr class="grp"><td colspan="6">▸ ${esc(r.it.group)}</td></tr>`;
+        lastGroup = r.it.group;
+        return g + rowHTML(r);
+      }).join('') || `<tr><td colspan="6" class="empty">ไม่มีรายการ</td></tr>`}
+      </tbody></table></div>`;
+  }).join('')}`;
+}
+
+function rowHTML(r) {
+  const st = itemState(r.it.id); const S_ = STATUS[st.status];
+  const mine = r.c.owner === S.user.dept;
+  const rv = isReviewer();
+  return `<tr class="item ${mine ? 'mine' : ''}" data-id="${r.it.id}">
+    <td class="no">${r.no}</td>
+    <td><div class="ttl">${esc(r.it.title)}</div>${r.it.docNo ? `<div class="docno">${esc(r.it.docNo)}</div>` : ''}
+      ${st.status === 'rejected' && st.note ? `<div class="note">⚠ ${esc(st.note)} — ${esc(st.reviewer || '')}</div>` : ''}</td>
+    <td><span class="pill ${S_.cls}">${S_.th}</span>${st.rev ? `<div class="meta">Rev.${st.rev}</div>` : ''}</td>
+    <td>${st.file ? `<div class="fname" title="${esc(st.original || '')}">📄 ${esc(split(st.file).pop())}</div><div class="meta">${fmtSize(st.size || 0)}</div>` : '<span class="meta">— ลากไฟล์มาวางที่แถวนี้ได้ —</span>'}</td>
+    <td>${st.by ? `<div style="font-size:12.5px">${esc(st.by)}</div><div class="meta">${fmtDate(st.at)}</div>` : ''}</td>
+    <td class="acts">
+      ${st.file ? `<button class="iconbtn" data-act="view" title="เปิดดู">👁</button>` : ''}
+      ${rv && st.status === 'submitted' ? `<button class="btn ok" data-act="approve">✓ อนุมัติ</button> <button class="btn bad" data-act="reject">↩ ส่งกลับ</button>` : ''}
+      <label class="btn ${st.file ? '' : 'pri'}">${st.file ? 'แทนที่' : '⬆ แนบไฟล์'}<input type="file" hidden data-act="upload" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/*"></label>
+      <button class="iconbtn" data-act="more" title="อื่น ๆ">⋯</button>
+    </td></tr>`;
+}
+
+function renderDashboard() {
+  const rows = numbering(); const all = stats(rows);
+  const byDept = depts().map(d => ({ d, st: stats(rows.filter(r => r.c.owner === d.id)) })).filter(x => x.st.total);
+  const todo = rows.filter(r => r.c.owner === S.user.dept && ['missing', 'rejected'].includes(itemState(r.it.id).status));
+  const review = rows.filter(r => itemState(r.it.id).status === 'submitted');
+  return `
+  <div class="pagehead"><div><h1>ภาพรวม · ${esc(S.project.jobNo)}</h1><div class="sub">${esc(S.project.info.projectName || '')} · ${esc(S.project.info.customer || '')}</div></div></div>
+  <div class="grid g4">
+    <div class="card kpi"><div class="k">ความคืบหน้ารวม</div><div class="v">${all.pct}%</div>${stackBar(all, 200)}</div>
+    <div class="card kpi"><div class="k">อนุมัติแล้ว / N/A</div><div class="v" style="color:var(--ok)">${all.done}</div><div class="h">จาก ${all.total} รายการ</div></div>
+    <div class="card kpi"><div class="k">รอตรวจ</div><div class="v" style="color:var(--sub)">${all.submitted}</div><div class="h">รอ Document Control</div></div>
+    <div class="card kpi"><div class="k">ยังไม่ส่ง / ส่งกลับ</div><div class="v" style="color:var(--warn)">${all.missing + all.rejected}</div><div class="h">ส่งกลับแก้ไข ${all.rejected}</div></div>
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card pad"><h3>ความคืบหน้าแยกตาม Section</h3>
+      <table>${S.project.sections.map((s, i) => { const st = stats(rows.filter(r => r.si === i));
+        return `<tr><td style="width:40px"><span class="secletter" style="width:28px;height:28px;font-size:13px">${s.code}</span></td><td>${esc(s.title)}</td><td>${stackBar(st, 160)}</td><td class="pct">${st.done}/${st.total}</td></tr>`; }).join('')}</table></div>
+    <div class="card pad"><h3>ความคืบหน้าแยกตามฝ่าย</h3>
+      <table><tr><th>ฝ่าย</th><th>ทั้งหมด</th><th>ยังไม่ส่ง</th><th>รอตรวจ</th><th>ส่งกลับ</th><th>เสร็จ</th></tr>
+      ${byDept.map(({ d, st }) => `<tr><td><span class="badge"><i style="background:${d.color}"></i>${esc(d.th)}</span></td><td>${st.total}</td><td>${st.missing}</td><td>${st.submitted}</td><td>${st.rejected}</td><td><b>${st.pct}%</b></td></tr>`).join('')}</table></div>
+    <div class="card pad"><h3>งานค้างของฝ่ายฉัน (${esc(dept(S.user.dept).th)}) · ${todo.length}</h3>
+      <div class="log">${todo.slice(0, 40).map(r => `<div><b>${r.no}</b> ${esc(r.it.group ? r.it.group + ' – ' : '')}${esc(r.it.title)} <span class="pill ${STATUS[itemState(r.it.id).status].cls}">${STATUS[itemState(r.it.id).status].th}</span></div>`).join('') || '<div>ไม่มีงานค้าง 🎉</div>'}</div></div>
+    <div class="card pad"><h3>${review.length ? `รอตรวจ · ${review.length}` : 'ความเคลื่อนไหวล่าสุด'}</h3>
+      <div class="log">${review.length ? review.slice(0, 40).map(r => `<div><b>${r.no}</b> ${esc(r.it.title)} <span class="meta">— ${esc(itemState(r.it.id).by)} · ${fmtDate(itemState(r.it.id).at)}</span></div>`).join('') : ''}
+      ${S.log.slice(0, 40).map(e => `<div><span class="meta">${fmtDate(e.t)}</span> · <b>${esc(e.user)}</b> ${({ upload: 'อัปโหลด', approved: 'อนุมัติ', rejected: 'ส่งกลับ', na: 'ตั้งเป็น N/A', missing: 'รีเซ็ต', build: 'สร้างเล่ม Manual', submitted: 'ส่งตรวจ' })[e.action] || e.action} <b>${esc(e.no)}</b> ${esc(e.title)} ${e.text ? `<span class="meta">(${esc(e.text)})</span>` : ''}</div>`).join('')}</div></div>
+  </div>`;
+}
+
+function renderBuild() {
+  const rows = numbering(); const st = stats(rows);
+  const o = S.buildOpts || (S.buildOpts = { cover: true, toc: true, dividers: true, footer: true, includeSubmitted: true, placeholder: false });
+  return `
+  <div class="pagehead"><div><h1>สร้างเล่ม Instruction Manual</h1><div class="sub">รวมไฟล์ทั้งหมดเป็น PDF เล่มเดียว พร้อมปก สารบัญ หน้าคั่น Section เลขหน้า และ Bookmark</div></div></div>
+  <div class="grid g2">
+    <div class="card pad"><h3>ตัวเลือก</h3>
+      ${[['cover', 'ปกแบบใหม่ (Modern cover)', 'ข้อมูลจากหน้า "ตั้งค่า Project"'],
+         ['toc', 'สารบัญอัตโนมัติ (List of Contents)', 'มีเลขหน้าจริงของแต่ละเอกสาร'],
+         ['dividers', 'หน้าคั่น Section A–D', 'แสดงหัวข้อย่อยใน Section'],
+         ['footer', 'Footer ทุกหน้า', 'Job No. · Rev · Section · เลขหน้า n / N'],
+         ['includeSubmitted', 'รวมเอกสารที่ "รอตรวจ" ด้วย', 'ปิดเพื่อออกเล่มเฉพาะเอกสารที่อนุมัติแล้ว (เล่มจริง)'],
+         ['placeholder', 'แทรกหน้า "Document to be provided"', 'สำหรับรายการที่ยังขาด (ใช้กับเล่ม Draft)']]
+        .map(([k, t, s]) => `<label class="chk"><input type="checkbox" data-opt="${k}" ${o[k] ? 'checked' : ''}><span>${t}<small>${s}</small></span></label>`).join('')}
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn pri big" id="buildBtn">📘 สร้างเล่ม Manual</button>
+        <button class="btn big" id="coverBtn">ดูตัวอย่างปก + สารบัญ</button>
+      </div>
+      <div class="warnbox" style="margin-top:14px">สถานะปัจจุบัน: อนุมัติ ${st.approved} · รอตรวจ ${st.submitted} · ยังไม่ส่ง ${st.missing} · N/A ${st.na}
+      ${st.missing + st.rejected ? '<br>⚠ ยังมีเอกสารไม่ครบ — เล่มที่ได้จะเป็นฉบับ Draft' : ''}</div>
+    </div>
+    <div class="card pad"><h3>ผลลัพธ์</h3>
+      <div class="progress" id="prog">${esc(S.buildLog || 'พร้อมสร้างเล่ม…')}</div>
+      ${S.buildOut ? `<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn pri" href="${S.buildOut.url}" download="${esc(S.buildOut.name)}">⬇ ดาวน์โหลด ${esc(S.buildOut.name)}</a><a class="btn" href="${S.buildOut.url}" target="_blank">เปิดดู</a></div>
+        ${S.buildOut.saved ? `<div class="meta" style="margin-top:8px">บันทึกไว้ที่ Folder กลาง: ${esc(S.buildOut.saved)}</div>` : ''}` : ''}
+    </div>
+  </div>
+  ${S.buildOut ? `<div class="card pad"><h3>ตัวอย่าง</h3><iframe class="preview" src="${S.buildOut.url}"></iframe></div>` : ''}`;
+}
+
+function renderSettings() {
+  const i = S.project.info;
+  const f = (k, t, full) => `<label class="${full ? 'full' : ''}">${t}<input data-info="${k}" value="${esc(i[k] || '')}"></label>`;
+  return `
+  <div class="pagehead"><div><h1>ตั้งค่า Project</h1><div class="sub">ข้อมูลนี้ใช้พิมพ์บนปกและ Footer ของเล่ม Manual · แก้โครงสร้างรายการเอกสารได้ด้านล่าง</div></div>
+   <div class="spacer"></div><button class="btn pri" id="saveInfo">บันทึกข้อมูล Project</button></div>
+  <div class="card pad"><div class="form">
+    ${f('jobNo', 'Job No. / Ref No.')}${f('rev', 'Revision')}
+    ${f('product', 'ผลิตภัณฑ์ (Product)')}${f('rating', 'Rating (เช่น 120/130 MVA, 33/132 kV)')}
+    ${f('customer', 'ลูกค้า (Customer)')}${f('projectName', 'ชื่อโครงการ (Project)')}
+    ${f('serialNo', 'Serial No.')}${f('date', 'วันที่ออกเอกสาร')}
+    ${f('company', 'บริษัทผู้ผลิต', true)}
+    ${f('preparedBy', 'Prepared by')}${f('checkedBy', 'Checked by')}${f('approvedBy', 'Approved by')}${f('approverTitle', 'ตำแหน่งผู้อนุมัติ')}
+  </div></div>
+  <h2 style="font-size:17px;margin:26px 0 10px">โครงสร้างรายการเอกสาร</h2>
+  ${S.project.sections.map((s, si) => `<div class="card">
+    <div class="chhead"><span class="secletter" style="width:30px;height:30px;font-size:14px">${s.code}</span><span class="chtitle">${esc(s.title)}</span><span class="spacer"></span>
+      <button class="btn" data-addch="${si}">＋ เพิ่มหัวข้อ</button></div>
+    <table>${s.chapters.map((c, ci) => `
+      <tr class="grp"><td colspan="4" style="display:flex;gap:10px;align-items:center">
+        <b style="min-width:30px">${s.code}${ci + 1}</b>
+        <input value="${esc(c.title)}" data-chtitle="${si}.${ci}" style="flex:1;padding:6px 8px;border:1px solid var(--line);border-radius:6px">
+        <select data-chowner="${si}.${ci}" style="padding:6px;border:1px solid var(--line);border-radius:6px">${depts().map(d => `<option value="${d.id}" ${c.owner === d.id ? 'selected' : ''}>${esc(d.th)}</option>`).join('')}</select>
+        <button class="btn" data-additem="${si}.${ci}">＋ เพิ่มเอกสาร</button></td></tr>
+      ${c.items.map((it, ii) => `<tr><td class="no">${s.code}${ci + 1}.${ii + 1}</td><td>${it.group ? `<span class="meta">${esc(it.group)} › </span>` : ''}${esc(it.title)}</td><td class="docno">${esc(it.docNo)}</td>
+        <td class="acts"><button class="iconbtn" data-edititem="${si}.${ci}.${ii}">✎</button><button class="iconbtn" data-up="${si}.${ci}.${ii}">↑</button><button class="iconbtn" data-delitem="${si}.${ci}.${ii}">🗑</button></td></tr>`).join('')}`).join('')}
+    </table></div>`).join('')}`;
+}
+
+/* ---------------- bindings ---------------- */
+function bindTop() {
+  const ps = $('#projSel');
+  if (ps) ps.onchange = e => e.target.value === '__new' ? newProjectDialog() : openProject(e.target.value);
+  if ($('#newProjBtn')) $('#newProjBtn').onclick = newProjectDialog;
+  document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { S.view = b.dataset.view; render(); });
+  document.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => { S.view = 'checklist'; S.sec = +b.dataset.sec; render(); window.scrollTo(0, 0); });
+  $('#userBtn').onclick = () => renderProfile(false);
+  $('#refreshBtn').onclick = async () => { if (S.project) { await refreshItems(); render(); toast('อัปเดตข้อมูลล่าสุดแล้ว'); } };
+  if (!S.project) return;
+  const q = $('#q'); if (q) q.oninput = e => { S.q = e.target.value; $('#main').innerHTML = renderMain(); bindMain(); };
+  if ($('#stF')) $('#stF').onchange = e => { S.stFilter = e.target.value; render(); };
+  if ($('#mineF')) $('#mineF').onchange = e => { S.mine = e.target.checked; render(); };
+  bindMain();
+}
+function rowById(id) { return numbering().find(r => r.it.id === id); }
+function bindMain() {
+  const main = $('#main'); if (!main) return;
+  // checklist actions
+  main.querySelectorAll('tr.item').forEach(tr => {
+    const row = rowById(tr.dataset.id);
+    tr.ondragover = e => { e.preventDefault(); tr.classList.add('drag'); };
+    tr.ondragleave = () => tr.classList.remove('drag');
+    tr.ondrop = e => { e.preventDefault(); tr.classList.remove('drag'); const f = e.dataTransfer.files[0]; if (f) uploadTo(row, f); };
+    tr.querySelectorAll('[data-act]').forEach(el => {
+      const a = el.dataset.act;
+      if (a === 'upload') el.onchange = () => el.files[0] && uploadTo(row, el.files[0]);
+      else el.onclick = () => {
+        if (a === 'view') viewFile(row);
+        if (a === 'approve') setStatus(row, 'approved');
+        if (a === 'reject') { const n = prompt('เหตุผลที่ส่งกลับแก้ไข:'); if (n !== null) setStatus(row, 'rejected', n); }
+        if (a === 'more') moreDialog(row);
+      };
+    });
+  });
+  // build
+  main.querySelectorAll('[data-opt]').forEach(c => c.onchange = () => { S.buildOpts[c.dataset.opt] = c.checked; });
+  if ($('#buildBtn')) $('#buildBtn').onclick = () => buildManual(false);
+  if ($('#coverBtn')) $('#coverBtn').onclick = () => buildManual(true);
+  // settings
+  if ($('#saveInfo')) $('#saveInfo').onclick = async () => {
+    main.querySelectorAll('[data-info]').forEach(i => S.project.info[i.dataset.info] = i.value.trim());
+    main.querySelectorAll('[data-chtitle]').forEach(i => { const [a, b] = i.dataset.chtitle.split('.'); S.project.sections[a].chapters[b].title = i.value.trim(); });
+    main.querySelectorAll('[data-chowner]').forEach(i => { const [a, b] = i.dataset.chowner.split('.'); S.project.sections[a].chapters[b].owner = i.value; });
+    await saveProject(); toast('บันทึกแล้ว'); render();
+  };
+  const idx = s => s.split('.').map(Number);
+  main.querySelectorAll('[data-chowner],[data-chtitle]').forEach(el => el.onchange = () => $('#saveInfo').click());
+  main.querySelectorAll('[data-addch]').forEach(b => b.onclick = async () => { const t = prompt('ชื่อหัวข้อใหม่ (ภาษาอังกฤษ สำหรับพิมพ์ในเล่ม):'); if (!t) return;
+    S.project.sections[+b.dataset.addch].chapters.push({ id: uid(), title: t, owner: S.user.dept, items: [] }); await saveProject(); render(); });
+  main.querySelectorAll('[data-additem]').forEach(b => b.onclick = () => { const [a, c] = idx(b.dataset.additem); itemDialog(S.project.sections[a].chapters[c], null); });
+  main.querySelectorAll('[data-edititem]').forEach(b => b.onclick = () => { const [a, c, i] = idx(b.dataset.edititem); itemDialog(S.project.sections[a].chapters[c], i); });
+  main.querySelectorAll('[data-up]').forEach(b => b.onclick = async () => { const [a, c, i] = idx(b.dataset.up); if (!i) return; const arr = S.project.sections[a].chapters[c].items; [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]]; await saveProject(); render(); });
+  main.querySelectorAll('[data-delitem]').forEach(b => b.onclick = async () => { const [a, c, i] = idx(b.dataset.delitem); const arr = S.project.sections[a].chapters[c].items;
+    if (itemState(arr[i].id).file) return toast('ลบไม่ได้: รายการนี้มีไฟล์แนบแล้ว (ตั้งเป็น N/A แทน)');
+    if (!confirm(`ลบ "${arr[i].title}" ?`)) return; arr.splice(i, 1); await saveProject(); render(); });
+}
+
+/* ---------------- dialogs ---------------- */
+function modal(html, onMount) { $('#modal').innerHTML = `<div class="modal"><div class="dialog">${html}</div></div>`; onMount && onMount($('#modal')); }
+function closeModal() { $('#modal').innerHTML = ''; }
+
+function renderProfile(first) {
+  const u = S.user || { name: '', dept: 'ELEC', reviewer: false };
+  if (first) $('#app').innerHTML = '<div class="welcome"></div>';
+  modal(`<div class="dh">${first ? 'ยินดีต้อนรับ — ตั้งค่าผู้ใช้' : 'ข้อมูลผู้ใช้'}</div><div class="db"><div class="form">
+    <label class="full">ชื่อ (แสดงในประวัติการแนบไฟล์)<input id="uName" value="${esc(u.name)}" placeholder="เช่น Somchai K."></label>
+    <label class="full">ฝ่าย<select id="uDept">${depts().map(d => `<option value="${d.id}" ${u.dept === d.id ? 'selected' : ''}>${esc(d.th)} (${esc(d.en)})</option>`).join('')}</select></label>
+    <label class="chk full" style="flex-direction:row;color:var(--text);font-weight:400"><input type="checkbox" id="uRev" ${u.reviewer ? 'checked' : ''}><span>ฉันเป็นผู้ตรวจ / อนุมัติเอกสาร<small>แสดงปุ่ม อนุมัติ / ส่งกลับ (Document Control มีสิทธิ์อัตโนมัติ)</small></span></label>
+  </div></div><div class="df"><button class="btn pri" id="uSave">บันทึก</button></div>`, m => {
+    m.querySelector('#uSave').onclick = () => {
+      const name = m.querySelector('#uName').value.trim(); if (!name) return toast('กรุณากรอกชื่อ');
+      S.user = { name, dept: m.querySelector('#uDept').value, reviewer: m.querySelector('#uRev').checked };
+      localStorage.setItem('mh_user', JSON.stringify(S.user)); closeModal(); render();
+    };
+  });
+}
+
+function newProjectDialog() {
+  modal(`<div class="dh">สร้าง Project ใหม่</div><div class="db">
+    <p class="meta" style="margin-top:0">ระบบจะสร้างโฟลเดอร์ใหม่ใน Folder กลางตาม Job No. และสร้างรายการเอกสารจาก Template 4 Section (แก้ไขภายหลังได้)</p>
+    <div class="form">
+      <label>Job No. *<input id="pJob" placeholder="PP0990D"></label><label>Revision<input id="pRev" value="0"></label>
+      <label>Product<input id="pProd" value="POWER TRANSFORMER"></label><label>Rating<input id="pRat" placeholder="120/130 MVA, 33/132 kV"></label>
+      <label>Customer<input id="pCus"></label><label>Project name<input id="pName"></label>
+      <label class="full">บริษัทผู้ผลิต<input id="pCo" value="DAIHEN ELECTRIC CO., LTD."></label>
+    </div></div>
+    <div class="df"><button class="btn" id="pCancel">ยกเลิก</button><button class="btn pri" id="pOk">สร้าง Project</button></div>`, m => {
+    m.querySelector('#pCancel').onclick = () => { closeModal(); render(); };
+    m.querySelector('#pOk').onclick = async () => {
+      const jobNo = safeName(m.querySelector('#pJob').value.trim().toUpperCase()); if (!jobNo) return toast('กรุณากรอก Job No.');
+      if (S.projects.some(p => p.folder === jobNo)) return toast('มี Project นี้อยู่แล้ว');
+      const info = { jobNo, rev: m.querySelector('#pRev').value, product: m.querySelector('#pProd').value, rating: m.querySelector('#pRat').value,
+        customer: m.querySelector('#pCus').value, projectName: m.querySelector('#pName').value, company: m.querySelector('#pCo').value,
+        date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' }), serialNo: '', preparedBy: S.user.name, checkedBy: '', approvedBy: '', approverTitle: '' };
+      const p = newProjectFromTemplate(info);
+      await S.store.writeJSON(`${jobNo}/${DATA}/project.json`, p);
+      await loadProjects(); closeModal(); S.view = 'checklist'; S.sec = 0; await openProject(jobNo); toast('สร้าง Project แล้ว');
+    };
+  });
+}
+
+function itemDialog(ch, i) {
+  const it = i == null ? { title: '', docNo: '', group: '' } : ch.items[i];
+  modal(`<div class="dh">${i == null ? 'เพิ่มเอกสาร' : 'แก้ไขเอกสาร'} · ${esc(ch.title)}</div><div class="db"><div class="form">
+    <label class="full">ชื่อเอกสาร (ภาษาอังกฤษ ใช้พิมพ์ในสารบัญ)<input id="iT" value="${esc(it.title)}"></label>
+    <label>Doc / Drawing No.<input id="iD" value="${esc(it.docNo)}"></label>
+    <label>กลุ่ม (เช่น ชื่ออุปกรณ์)<input id="iG" value="${esc(it.group)}"></label></div></div>
+    <div class="df"><button class="btn" id="iC">ยกเลิก</button><button class="btn pri" id="iOk">บันทึก</button></div>`, m => {
+    m.querySelector('#iC').onclick = closeModal;
+    m.querySelector('#iOk').onclick = async () => {
+      const v = { title: m.querySelector('#iT').value.trim(), docNo: m.querySelector('#iD').value.trim(), group: m.querySelector('#iG').value.trim() };
+      if (!v.title) return toast('กรุณากรอกชื่อเอกสาร');
+      if (i == null) ch.items.push({ id: uid(), ...v }); else Object.assign(ch.items[i], v);
+      await saveProject(); closeModal(); render();
+    };
+  });
+}
+
+function moreDialog(row) {
+  const st = itemState(row.it.id);
+  modal(`<div class="dh">${row.no} · ${esc(row.it.title)}</div><div class="db">
+    <div class="meta">${esc(row.s.title)} › ${esc(row.c.title)}${row.it.group ? ' › ' + esc(row.it.group) : ''}</div>
+    <div style="margin:10px 0"><span class="pill ${STATUS[st.status].cls}">${STATUS[st.status].th}</span> ${st.file ? `<span class="meta">${esc(st.file)}</span>` : ''}</div>
+    <h4 style="margin:16px 0 6px">ประวัติ</h4>
+    <div class="log">${(st.history || []).slice().reverse().map(h => `<div><span class="meta">${fmtDate(h.t)}</span> · <b>${esc(h.user)}</b> ${esc(h.action)} ${h.note ? `<span class="meta">(${esc(h.note)})</span>` : ''}</div>`).join('') || '<div class="meta">ยังไม่มีประวัติ</div>'}</div>
+  </div><div class="df">
+    <button class="btn" id="mNA">${st.status === 'na' ? 'ยกเลิก N/A' : 'ตั้งเป็น N/A (ไม่ใช้ใน Project นี้)'}</button>
+    <span class="spacer"></span><button class="btn pri" id="mClose">ปิด</button></div>`, m => {
+    m.querySelector('#mClose').onclick = closeModal;
+    m.querySelector('#mNA').onclick = async () => { closeModal(); await setStatus(row, st.status === 'na' ? (st.file ? 'submitted' : 'missing') : 'na'); };
+  });
+}
+
+/* ======================= PDF BUILDER ======================= */
+const A4 = [595.28, 841.89];
+const NAVY = [0.043, 0.122, 0.227], ACC = [0.055, 0.647, 0.914], GREY = [0.39, 0.45, 0.55], LIGHT = [0.94, 0.96, 0.98];
+const winAnsi = s => String(s ?? '').replace(/[^\x20-\x7E -ÿ–—‘’“”•…]/g, '?');
+
+async function buildManual(previewOnly) {
+  const { PDFDocument, StandardFonts, rgb, PDFName, PDFHexString, PDFNumber } = PDFLib;
+  const C = a => rgb(a[0], a[1], a[2]);
+  const o = S.buildOpts; const P = S.project; const info = P.info;
+  const logLines = []; const log = s => { logLines.push(s); S.buildLog = logLines.join('\n'); const el = $('#prog'); if (el) { el.textContent = S.buildLog; el.scrollTop = 1e9; } };
+  log(`เริ่มสร้างเล่ม ${P.jobNo} Rev.${info.rev || 0} …`);
+  const doc = await PDFDocument.create();
+  doc.setTitle(`${P.jobNo} Instruction Manual Rev.${info.rev || 0}`); doc.setAuthor(info.company || ''); doc.setCreator('Manual Hub');
+  const F = await doc.embedFont(StandardFonts.Helvetica), FB = await doc.embedFont(StandardFonts.HelveticaBold);
+  const txt = (pg, s, x, y, size, font = F, color = NAVY, maxW) => {
+    s = winAnsi(s);
+    if (maxW) while (s.length > 3 && font.widthOfTextAtSize(s, size) > maxW) s = s.slice(0, -2).trimEnd() + '…';
+    pg.drawText(winAnsi(s), { x, y, size, font, color: C(color) }); return font.widthOfTextAtSize(winAnsi(s), size);
+  };
+  const right = (pg, s, xr, y, size, font = F, color = NAVY) => { s = winAnsi(s); pg.drawText(s, { x: xr - font.widthOfTextAtSize(s, size), y, size, font, color: C(color) }); };
+
+  /* ---- collect content ---- */
+  const rows = numbering();
+  const take = r => { const s = itemState(r.it.id).status; return s === 'approved' || (o.includeSubmitted && s === 'submitted') || (s === 'rejected' && o.includeSubmitted); };
+  const tocRows = [];   // {level, label, title, page(index)}
+  const outline = [];
+  const pageMeta = [];   // page index -> item no. (สำหรับ footer)
+  // cover
+  let coverPage = null;
+  if (o.cover) coverPage = doc.addPage(A4);
+  // reserve TOC pages
+  const tocEntriesCount = P.sections.length + P.sections.reduce((n, s) => n + s.chapters.length, 0) + rows.filter(r => itemState(r.it.id).status !== 'na').length;
+  const TOC_LINES = 44;
+  const tocPages = [];
+  if (o.toc) for (let i = 0; i < Math.ceil((tocEntriesCount + 2) / TOC_LINES); i++) tocPages.push(doc.addPage(A4));
+
+  if (!previewOnly) {
+    for (const [si, s] of P.sections.entries()) {
+      let divider = null;
+      const secStart = doc.getPageCount();
+      if (o.dividers) divider = doc.addPage(A4);
+      const secOut = { title: `Section ${s.code} - ${s.title}`, page: secStart, children: [] };
+      tocRows.push({ level: 0, label: s.code, title: s.title, page: secStart, sec: s.code });
+      const chPages = [];
+      for (const [ci, c] of s.chapters.entries()) {
+        const chRows = rows.filter(r => r.si === si && r.ci === ci);
+        const chStart = doc.getPageCount();
+        const tocCh = { level: 1, label: `${s.code}${ci + 1}`, title: c.title, page: chStart, sec: s.code };
+        tocRows.push(tocCh);
+        const chOut = { title: `${s.code}${ci + 1}  ${c.title}`, page: chStart, children: [] };
+        let any = false;
+        for (const r of chRows) {
+          const st = itemState(r.it.id);
+          if (st.status === 'na') continue;
+          const start = doc.getPageCount();
+          const title = (r.it.group ? r.it.group + ' - ' : '') + r.it.title;
+          if (take(r) && st.file) {
+            try {
+              const blob = await S.store.readFile(st.file); const bytes = new Uint8Array(await blob.arrayBuffer());
+              if (/\.pdf$/i.test(st.file)) {
+                const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
+                const pages = await doc.copyPages(src, src.getPageIndices()); pages.forEach(pg => { pageMeta[doc.getPageCount()] = r.no; doc.addPage(pg); });
+                log(`  ✓ ${r.no} ${title} (${pages.length} หน้า)`);
+              } else {
+                const img = /\.png$/i.test(st.file) ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
+                const land = img.width > img.height; const size = land ? [A4[1], A4[0]] : A4;
+                pageMeta[doc.getPageCount()] = r.no; const pg = doc.addPage(size); const sc = Math.min((size[0] - 60) / img.width, (size[1] - 60) / img.height);
+                pg.drawImage(img, { x: (size[0] - img.width * sc) / 2, y: (size[1] - img.height * sc) / 2, width: img.width * sc, height: img.height * sc });
+                log(`  ✓ ${r.no} ${title} (รูปภาพ)`);
+              }
+            } catch (e) { log(`  ✗ ${r.no} อ่านไฟล์ไม่ได้: ${e.message}`); }
+          } else if (o.placeholder) {
+            const pg = doc.addPage(A4);
+            pg.drawRectangle({ x: 60, y: 360, width: A4[0] - 120, height: 140, borderColor: C(ACC), borderWidth: 1.2, color: C(LIGHT) });
+            txt(pg, r.no, 84, 462, 14, FB, ACC); txt(pg, title, 84, 438, 13, FB, NAVY, A4[0] - 170);
+            txt(pg, 'DOCUMENT TO BE PROVIDED', 84, 400, 11, F, GREY);
+            log(`  … ${r.no} ${title} — ยังไม่มีไฟล์ (ใส่หน้าแทน)`);
+          } else { log(`  – ${r.no} ${title} — ข้าม (ยังไม่มีไฟล์/ยังไม่อนุมัติ)`); }
+          const got = doc.getPageCount() > start;
+          tocRows.push({ level: 2, label: r.no, title, docNo: r.it.docNo, page: got ? start : null, sec: s.code });
+          if (got) { chOut.children.push({ title: `${r.no}  ${title}`, page: start }); any = true; }
+        }
+        if (!any) tocCh.page = null; else secOut.children.push(chOut);
+        chPages.push({ label: `${s.code}${ci + 1}`, title: c.title, page: any ? chStart : null });
+      }
+      outline.push(secOut);
+      if (divider) drawDivider(divider, s, chPages);
+    }
+  }
+  const total = doc.getPageCount();
+  const pageNo = i => i == null ? '-' : String(i + 1);
+
+  /* ---- cover ---- */
+  if (coverPage) drawCover(coverPage);
+  /* ---- toc ---- */
+  if (o.toc) {
+    let pi = 0, y = 0; const newTocPage = () => { const pg = tocPages[pi++]; header(pg, 'LIST OF CONTENTS'); y = 720; return pg; };
+    let pg = newTocPage();
+    const rowsForToc = previewOnly ? P.sections.flatMap(s => [{ level: 0, label: s.code, title: s.title, page: null },
+      ...s.chapters.map((c, ci) => ({ level: 1, label: `${s.code}${ci + 1}`, title: c.title, page: null }))]) : tocRows;
+    for (const t of rowsForToc) {
+      if (y < 70) { if (pi >= tocPages.length) break; pg = newTocPage(); }
+      if (t.level === 0) {
+        y -= 6; pg.drawRectangle({ x: 50, y: y - 6, width: A4[0] - 100, height: 22, color: C(NAVY) });
+        txt(pg, `SECTION ${t.label}`, 60, y, 10.5, FB, [1, 1, 1]); txt(pg, t.title, 150, y, 10.5, FB, [1, 1, 1]);
+        right(pg, pageNo(t.page), A4[0] - 60, y, 10.5, FB, [1, 1, 1]); y -= 24;
+      } else {
+        const ind = t.level === 1 ? 60 : 84, f = t.level === 1 ? FB : F, sz = t.level === 1 ? 10 : 9;
+        const col = t.page == null && t.level === 2 ? GREY : NAVY;
+        const w1 = txt(pg, t.label, ind, y, sz, FB, t.level === 1 ? ACC : GREY);
+        const maxT = A4[0] - 60 - (ind + 46) - 90;
+        const wt = txt(pg, t.title, ind + 46, y, sz, f, col, maxT);
+        let after = ind + 46 + wt + 6;
+        if (t.docNo) { const dn = winAnsi(t.docNo); const dw = F.widthOfTextAtSize(dn, 8); if (after + dw < A4[0] - 110) { txt(pg, dn, after, y, 8, F, GREY); after += dw + 6; } }
+        // dotted leader
+        const endX = A4[0] - 90; for (let x = after; x < endX; x += 4) pg.drawCircle({ x, y: y + 2, size: 0.45, color: C([0.75, 0.79, 0.85]) });
+        right(pg, pageNo(t.page), A4[0] - 60, y, sz, t.level === 1 ? FB : F, col); y -= t.level === 1 ? 17 : 14.5;
+      }
+    }
+    while (pi < tocPages.length) newTocPage();   // หัวกระดาษให้หน้าที่เหลือ
+  }
+  /* ---- footer on every page ---- */
+  if (o.footer) {
+    const pages = doc.getPages();
+    pages.forEach((pg, i) => {
+      if (i === 0 && coverPage) return;
+      const ang = pg.getRotation().angle % 360; if (ang) return;
+      const box = pg.getCropBox ? pg.getCropBox() : { x: 0, y: 0, width: pg.getWidth(), height: pg.getHeight() };
+      const label = winAnsi(`${P.jobNo} IM  Rev.${info.rev || 0}${pageMeta[i] ? '   |   ' + pageMeta[i] : ''}   |   Page ${i + 1} / ${total}`);
+      const w = F.widthOfTextAtSize(label, 7);
+      pg.drawRectangle({ x: box.x + box.width - w - 26, y: box.y + 6, width: w + 14, height: 12, color: rgb(1, 1, 1), opacity: 0.85 });
+      pg.drawText(label, { x: box.x + box.width - w - 19, y: box.y + 9.5, size: 7, font: F, color: C(GREY) });
+    });
+  }
+  /* ---- bookmarks ---- */
+  if (!previewOnly) {
+    const ol = [];
+    if (coverPage) ol.push({ title: 'Cover', page: 0, children: [] });
+    if (tocPages.length) ol.push({ title: 'List of Contents', page: coverPage ? 1 : 0, children: [] });
+    addOutline(doc, [...ol, ...outline]);
+  }
+
+  /* ---- save ---- */
+  if (previewOnly) { // keep only cover + toc
+    const bytes = await doc.save(); return showOut(bytes, `${P.jobNo}_cover_preview.pdf`, false);
+  }
+  log(`รวมทั้งหมด ${total} หน้า — กำลังบันทึก…`);
+  const bytes = await doc.save();
+  const stamp = new Date().toISOString().slice(0, 10);
+  const name = `${P.jobNo}_IM_Rev${info.rev || 0}_${stamp}.pdf`;
+  let saved = '';
+  try { await S.store.writeFile(`${P.folder}/_output/${name}`, new Blob([bytes], { type: 'application/pdf' })); saved = `${S.store.label}\\${P.folder}\\_output\\${name}`; await addLog('build', null, name); } catch (e) { log('บันทึกลง Folder กลางไม่สำเร็จ: ' + e.message); }
+  log(`✔ เสร็จ: ${name} (${fmtSize(bytes.length)})`);
+  showOut(bytes, name, saved);
+
+  function header(pg, title) {
+    pg.drawRectangle({ x: 0, y: A4[1] - 8, width: A4[0], height: 8, color: C(ACC) });
+    txt(pg, title, 50, A4[1] - 62, 20, FB, NAVY);
+    right(pg, `${P.jobNo}  |  Rev.${info.rev || 0}`, A4[0] - 50, A4[1] - 58, 9, F, GREY);
+    pg.drawLine({ start: { x: 50, y: A4[1] - 76 }, end: { x: A4[0] - 50, y: A4[1] - 76 }, thickness: 0.8, color: C([0.85, 0.88, 0.92]) });
+    right(pg, `${info.product || ''} ${info.rating ? '· ' + info.rating : ''}`, A4[0] - 50, 24, 8, F, GREY);
+  }
+  function drawCover(pg) {
+    const [W, H] = A4;
+    pg.drawRectangle({ x: 0, y: 0, width: W, height: H, color: C([1, 1, 1]) });
+    pg.drawRectangle({ x: 0, y: H - 300, width: W, height: 300, color: C(NAVY) });
+    pg.drawRectangle({ x: 0, y: H - 306, width: W * 0.42, height: 6, color: C(ACC) });
+    // decorative circles
+    pg.drawCircle({ x: W - 40, y: H - 60, size: 150, color: C([0.08, 0.2, 0.36]) });
+    pg.drawCircle({ x: W - 20, y: H - 230, size: 70, color: C([0.1, 0.25, 0.43]) });
+    txt(pg, (info.company || '').toUpperCase(), 50, H - 60, 10, FB, [0.6, 0.78, 0.95]);
+    txt(pg, 'INSTRUCTION', 50, H - 150, 40, FB, [1, 1, 1]);
+    txt(pg, 'MANUAL', 50, H - 195, 40, FB, ACC);
+    txt(pg, `${info.rating || ''}`, 50, H - 240, 14, F, [0.85, 0.9, 0.97]);
+    txt(pg, `${info.product || ''}`, 50, H - 262, 14, FB, [1, 1, 1]);
+    // project block
+    let y = H - 360;
+    [['CUSTOMER', info.customer], ['PROJECT', info.projectName], ['REF. NO.', `${P.jobNo} IM`], ['SERIAL NO.', info.serialNo], ['REVISION', String(info.rev ?? 0)], ['DATE', info.date]].forEach(([k, v]) => {
+      txt(pg, k, 50, y, 8, FB, GREY); txt(pg, v || '-', 150, y, 11, FB, NAVY, W - 210); y -= 24;
+    });
+    // section tiles
+    const tw = (W - 100 - 3 * 10) / 4; y = 170;
+    P.sections.slice(0, 4).forEach((s, i) => {
+      const x = 50 + i * (tw + 10);
+      pg.drawRectangle({ x, y, width: tw, height: 78, color: C(LIGHT) });
+      pg.drawRectangle({ x, y: y + 74, width: tw, height: 4, color: C(i % 2 ? NAVY : ACC) });
+      txt(pg, s.code, x + 10, y + 44, 22, FB, ACC);
+      const words = winAnsi(s.title).split(' '); let line = '', ly = y + 28;
+      for (const w of words) { const t = line ? line + ' ' + w : w; if (FB.widthOfTextAtSize(t, 7.5) > tw - 20) { txt(pg, line, x + 10, ly, 7.5, FB, NAVY); ly -= 10; line = w; } else line = t; }
+      if (line) txt(pg, line, x + 10, ly, 7.5, FB, NAVY);
+    });
+    // approval table
+    const cols = [['PREPARED', info.preparedBy], ['CHECKED', info.checkedBy], ['APPROVED', info.approvedBy]];
+    const cw = (W - 100) / 3; y = 70;
+    cols.forEach(([k, v], i) => {
+      const x = 50 + i * cw;
+      pg.drawRectangle({ x, y, width: cw - 8, height: 72, borderColor: C([0.85, 0.88, 0.92]), borderWidth: 0.8 });
+      txt(pg, k, x + 10, y + 58, 7.5, FB, GREY);
+      txt(pg, v || '', x + 10, y + 12, 9.5, FB, NAVY, cw - 30);
+      if (i === 2 && info.approverTitle) txt(pg, info.approverTitle, x + 10, y + 2 - 0, 6.5, F, GREY);
+    });
+    pg.drawRectangle({ x: 0, y: 0, width: W, height: 26, color: C(NAVY) });
+    txt(pg, (info.company || '').toUpperCase(), 50, 9, 8, FB, [1, 1, 1]);
+    right(pg, 'Generated by Manual Hub', W - 50, 9, 7, F, [0.6, 0.7, 0.85]);
+  }
+  function drawDivider(pg, s, chs) {
+    const [W, H] = A4;
+    pg.drawRectangle({ x: 0, y: 0, width: 190, height: H, color: C(NAVY) });
+    pg.drawRectangle({ x: 190, y: 0, width: 6, height: H, color: C(ACC) });
+    txt(pg, 'SECTION', 40, H - 140, 14, FB, [0.6, 0.78, 0.95]);
+    txt(pg, s.code, 36, H - 290, 150, FB, [1, 1, 1]);
+    // title wrap
+    let y = H - 150; const words = winAnsi(s.title).split(' '); let line = '';
+    for (const w of words) { const t = line ? line + ' ' + w : w; if (FB.widthOfTextAtSize(t, 26) > W - 290) { txt(pg, line, 236, y, 26, FB, NAVY); y -= 32; line = w; } else line = t; }
+    if (line) { txt(pg, line, 236, y, 26, FB, NAVY); y -= 32; }
+    y -= 20; pg.drawLine({ start: { x: 236, y }, end: { x: W - 50, y }, thickness: 1, color: C(ACC) }); y -= 30;
+    chs.forEach(c => { txt(pg, c.label, 236, y, 11, FB, ACC); txt(pg, c.title, 276, y, 11, F, NAVY, W - 380); right(pg, c.page == null ? '-' : 'p. ' + (c.page + 1), W - 50, y, 10, F, GREY); y -= 24; });
+    txt(pg, `${P.jobNo}  |  ${info.product || ''}`, 40, 40, 8, F, [0.6, 0.7, 0.85]);
+  }
+  function addOutline(doc, items) {
+    const ctx = doc.context;
+    const rootRef = ctx.nextRef();
+    const build = (list, parentRef) => {
+      const refs = list.map(() => ctx.nextRef()); let count = list.length;
+      list.forEach((e, i) => {
+        const dict = ctx.obj({});
+        dict.set(PDFName.of('Title'), PDFHexString.fromText(e.title));
+        dict.set(PDFName.of('Parent'), parentRef);
+        dict.set(PDFName.of('Dest'), ctx.obj([doc.getPage(e.page).ref, 'XYZ', null, null, null]));
+        if (i > 0) dict.set(PDFName.of('Prev'), refs[i - 1]);
+        if (i < list.length - 1) dict.set(PDFName.of('Next'), refs[i + 1]);
+        if (e.children && e.children.length) {
+          const sub = build(e.children, refs[i]);
+          dict.set(PDFName.of('First'), sub.first); dict.set(PDFName.of('Last'), sub.last);
+          dict.set(PDFName.of('Count'), PDFNumber.of(-sub.count));   // ปิดไว้ (collapsed)
+        }
+        ctx.assign(refs[i], dict);
+      });
+      return { first: refs[0], last: refs[refs.length - 1], count };
+    };
+    if (!items.length) return;
+    const top = build(items, rootRef);
+    const root = ctx.obj({}); root.set(PDFName.of('Type'), PDFName.of('Outlines'));
+    root.set(PDFName.of('First'), top.first); root.set(PDFName.of('Last'), top.last); root.set(PDFName.of('Count'), PDFNumber.of(top.count));
+    ctx.assign(rootRef, root);
+    doc.catalog.set(PDFName.of('Outlines'), rootRef);
+    doc.catalog.set(PDFName.of('PageMode'), PDFName.of('UseOutlines'));
+  }
+}
+function showOut(bytes, name, saved) {
+  if (S.buildOut) URL.revokeObjectURL(S.buildOut.url);
+  S.buildOut = { url: URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })), name, saved };
+  if (S.view === 'build') { $('#main').innerHTML = renderMain(); bindMain(); }
+}
+
+/* ======================= WELCOME / CONNECT ======================= */
+async function renderWelcome() {
+  const saved = await idb.get('root').catch(() => null);
+  const fsOK = 'showDirectoryPicker' in window;
+  $('#app').innerHTML = `<div class="welcome"><div class="wbox">
+    <div class="brand" style="color:var(--navy)"><div class="logo">📘</div><div>Manual Hub<small style="color:var(--muted)">Instruction Manual Builder</small></div></div>
+    <h1>รวบรวมเอกสารทำ Instruction Manual — ทุกฝ่าย ในที่เดียว</h1>
+    <p>แต่ละฝ่ายแนบเอกสารตามรายการของตัวเอง → Document Control ตรวจ/อนุมัติ → กดปุ่มเดียวได้เล่ม Manual PDF ฉบับสมบูรณ์ พร้อมปก สารบัญ เลขหน้า และ Bookmark ไฟล์ทั้งหมดเก็บที่ Folder กลาง:</p>
+    <div class="path"><span>${esc(SHARE_HINT)}</span><button class="btn" id="copyPath">คัดลอก</button></div>
+    <div class="steps">
+      <div class="step"><b>ขั้นที่ 1</b>กด "เชื่อมต่อ Folder กลาง"</div>
+      <div class="step"><b>ขั้นที่ 2</b>วาง path ด้านบนในช่อง Address ของหน้าต่างเลือกโฟลเดอร์ แล้วกด Select Folder</div>
+      <div class="step"><b>ขั้นที่ 3</b>กด "Allow / อนุญาต" ให้แก้ไขไฟล์ (ทำครั้งเดียว ครั้งต่อไปกดปุ่มเดียว)</div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      ${saved ? `<button class="btn pri big" id="reconnect">🔗 เชื่อมต่อ "${esc(saved.name)}" อีกครั้ง</button>` : ''}
+      <button class="btn ${saved ? '' : 'pri'} big" id="connect" ${fsOK ? '' : 'disabled'}>📁 เชื่อมต่อ Folder กลาง</button>
+      <button class="btn big" id="demo">▶ ลองโหมดสาธิต</button>
+    </div>
+    ${fsOK ? '' : '<div class="warnbox">เบราว์เซอร์นี้ไม่รองรับการเขียนไฟล์ลง Folder กลาง — กรุณาเปิดไฟล์นี้ด้วย <b>Microsoft Edge</b> หรือ <b>Google Chrome</b> (ใช้โหมดสาธิตได้)</div>'}
+  </div></div>`;
+  $('#copyPath').onclick = () => navigator.clipboard?.writeText(SHARE_HINT).then(() => toast('คัดลอก path แล้ว — วางในหน้าต่างเลือกโฟลเดอร์'));
+  $('#demo').onclick = startDemo;
+  $('#connect').onclick = async () => {
+    try { const h = await window.showDirectoryPicker({ id: 'manualhub', mode: 'readwrite' }); await idb.set('root', h); await startFs(h); }
+    catch (e) { if (e.name !== 'AbortError') toast('เชื่อมต่อไม่สำเร็จ: ' + e.message, 5000); }
+  };
+  if (saved) $('#reconnect').onclick = async () => {
+    try { const p = await saved.requestPermission({ mode: 'readwrite' }); if (p === 'granted') await startFs(saved); else toast('ไม่ได้รับสิทธิ์เขียนไฟล์'); }
+    catch (e) { toast('เชื่อมต่อไม่สำเร็จ: ' + e.message, 5000); }
+  };
+}
+async function startFs(handle) {
+  S.store = new FsStore(handle); await loadProjects();
+  const last = localStorage.getItem('mh_last');
+  const pick = S.projects.find(p => p.folder === last) || S.projects[0];
+  if (pick) await openProject(pick.folder); else render();
+  clearInterval(S._poll);
+  S._poll = setInterval(async () => { if (S.project && !$('#modal').innerHTML && S.view !== 'settings') { await refreshItems(); if (S.view !== 'build') { const y = window.scrollY; render(); window.scrollTo(0, y); } } }, 45000);
+}
+
+/* ---------------- demo data ---------------- */
+async function startDemo() {
+  S.store = new MemStore();
+  if (!S.user) S.user = { name: 'Demo User', dept: 'DC', reviewer: true };
+  const info = { jobNo: 'PP0990D', rev: '1', product: 'POWER TRANSFORMER', rating: '120/130 MVA, 33/132 kV', customer: 'ETD ENERGY SDN BHD',
+    projectName: 'CAHAYA PETRA SDN BHD PROJECT', serialNo: 'PP0990D01', date: '25 September 2026', company: 'DAIHEN ELECTRIC CO., LTD.',
+    preparedBy: 'Document Control', checkedBy: 'Design Engineer', approvedBy: 'General Manager', approverTitle: 'Design Department' };
+  const p = newProjectFromTemplate(info); p.folder = 'PP0990D';
+  await S.store.writeJSON(`PP0990D/${DATA}/project.json`, p);
+  S.project = p; S.items = {}; S.log = [];
+  const { PDFDocument, StandardFonts, rgb } = PDFLib;
+  const people = { MECH: 'Anan (MECH)', ELEC: 'Kanya (ELEC)', PROC: 'Preecha (PROC)', QA: 'Suda (QA)', SERV: 'Wichai (SERV)' };
+  const rows = numbering(p); let k = 0;
+  for (const r of rows) {
+    k++; const roll = (k * 37) % 100;
+    const status = roll < 48 ? 'approved' : roll < 66 ? 'submitted' : roll < 71 ? 'rejected' : roll < 74 ? 'na' : 'missing';
+    if (status === 'missing' || status === 'na') { if (status === 'na') S.items[r.it.id] = { status: 'na', history: [] }; continue; }
+    const d = await PDFDocument.create(); const f = await d.embedFont(StandardFonts.Helvetica); const fb = await d.embedFont(StandardFonts.HelveticaBold);
+    const n = 1 + (k % 3);
+    for (let i = 0; i < n; i++) { const pg = d.addPage([595, 842]);
+      pg.drawRectangle({ x: 40, y: 40, width: 515, height: 762, borderColor: rgb(.7, .7, .7), borderWidth: 1 });
+      pg.drawText(winAnsi((r.it.group ? r.it.group + ' - ' : '') + r.it.title).slice(0, 60), { x: 60, y: 760, size: 14, font: fb });
+      pg.drawText(winAnsi(`Sample vendor document  ${r.it.docNo || ''}   (page ${i + 1}/${n})`), { x: 60, y: 738, size: 10, font: f, color: rgb(.4, .4, .4) });
+      for (let l = 0; l < 26; l++) pg.drawRectangle({ x: 60, y: 690 - l * 22, width: 300 + ((l * 53) % 170), height: 6, color: rgb(.9, .91, .93) }); }
+    const bytes = await d.save();
+    const folder = itemFolder(r); const fname = safeName(`${r.no} ${r.it.title}${r.it.group ? ' - ' + r.it.group : ''}`) + '.pdf';
+    await S.store.writeFile(`${folder}/${fname}`, new Blob([bytes], { type: 'application/pdf' }));
+    const by = people[r.c.owner] || 'Staff'; const at = Date.now() - (rows.length - k) * 3600e3;
+    S.items[r.it.id] = { status, file: `${folder}/${fname}`, original: fname, size: bytes.length, rev: 0, by, dept: r.c.owner, at,
+      note: status === 'rejected' ? 'ใช้ Revision เก่า กรุณาแนบฉบับล่าสุด' : '', reviewer: 'Document Control',
+      history: [{ t: at, user: by, action: 'upload', note: fname }] };
+    if (k % 6 === 0) S.log.push({ t: at, user: by, dept: r.c.owner, action: 'upload', no: r.no, title: r.it.title, text: fname });
+  }
+  S.log.reverse();
+  S.projects = [{ folder: 'PP0990D', jobNo: 'PP0990D', name: info.projectName }];
+  render();
+}
+
+/* boot */
+render();
+</script>
+</body>
+</html>
