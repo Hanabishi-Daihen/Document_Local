@@ -22,7 +22,11 @@ button{cursor:pointer}
 /* top bar */
 .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:16px;height:56px;padding:0 20px;background:var(--navy);color:#fff}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.3px;font-size:16px}
-.brand .logo{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#6366f1);display:grid;place-items:center;font-size:15px}
+.brand .logo{width:34px;height:34px;border-radius:8px;background:#fff;display:grid;place-items:center;font-size:15px;overflow:hidden;flex:none}.brand .logo img{max-width:30px;max-height:30px}
+.secbtn.on{box-shadow:inset 3px 0 0 var(--accent)}
+.brandprev{display:flex;gap:16px;align-items:center}.brandprev .lg{width:110px;height:110px;border:1px dashed var(--line);border-radius:12px;display:grid;place-items:center;background:#fff}.brandprev .lg img{max-width:96px;max-height:96px}
+.sw{display:flex;gap:6px;margin-top:8px}.sw span{width:46px;height:22px;border-radius:6px;border:1px solid var(--line)}
+.form input[type=color]{padding:2px;height:38px}
 .brand{white-space:nowrap}.brand small{display:block;font-weight:400;font-size:11px;opacity:.7;letter-spacing:0}
 .top .proj{margin-left:8px}
 .top select{background:var(--navy2);border:1px solid #2b4a75;color:#fff;border-radius:8px;padding:6px 10px;min-width:220px}
@@ -127,7 +131,7 @@ tr.mine td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 .dialog .df{padding:14px 22px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
 
 /* welcome */
-.welcome{min-height:100vh;display:grid;place-items:center;background:radial-gradient(1200px 600px at 20% 0%,#1d4ed8 0%,transparent 60%),var(--navy);padding:24px}
+.welcome{min-height:100vh;display:grid;place-items:center;background:radial-gradient(900px 500px at 85% 100%,var(--accent) 0%,transparent 55%),radial-gradient(1200px 600px at 10% 0%,var(--navy2) 0%,transparent 60%),var(--navy);padding:24px}
 .wbox{background:#fff;border-radius:20px;max-width:760px;width:100%;padding:36px 40px;box-shadow:0 40px 100px rgba(0,0,0,.35)}
 .wbox h1{margin:12px 0 6px;font-size:26px}
 .wbox p{color:var(--muted);line-height:1.6}
@@ -151,6 +155,7 @@ iframe.preview{width:100%;height:640px;border:1px solid var(--line);border-radiu
 
 <script src="vendor/pdf-lib.min.js"></script>
 <script src="template.js"></script>
+<script src="brand/default-brand.js"></script>
 <script>
 'use strict';
 /* =========================================================================
@@ -179,6 +184,37 @@ const safeName = s => String(s).replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, '
 const fmtDate = t => t ? new Date(t).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }) : '';
 const fmtSize = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
 function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.remove('hidden'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.add('hidden'), ms); }
+
+/* ---------------- brand ---------------- */
+const logoImg = () => S.brand.logo ? `<img src="${S.brand.logo}" alt="">` : '📘';
+function applyBrandCss() {
+  const r = document.documentElement.style, B = S.brand;
+  const p = hex2rgb(B.primary), a = hex2rgb(B.accent);
+  r.setProperty('--navy', B.primary); r.setProperty('--navy2', toHex(mix(p, [1, 1, 1], 0.14)));
+  r.setProperty('--accent', B.accent); r.setProperty('--accent2', toHex(mix(p, [1, 1, 1], 0.2)));
+  r.setProperty('--brandlight', B.light);
+}
+/* หาสีเด่นจากโลโก้: สีเข้มสุด = Primary, สีสดสุด = Accent, สีอ่อนที่มีสี = Light */
+function colorsFromLogo(src) {
+  return new Promise(res => { if (!src) return res(null); const im = new Image(); im.onload = () => {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.drawImage(im, 0, 0, 64, 64);
+    let d; try { d = g.getImageData(0, 0, 64, 64).data; } catch { return res(null); }
+    const bins = new Map();
+    for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) continue; const k = [d[i], d[i + 1], d[i + 2]].map(v => v >> 4 << 4).join(','); bins.set(k, (bins.get(k) || 0) + 1); }
+    const cols = [...bins.entries()].filter(([, n]) => n > 6).map(([k]) => k.split(',').map(v => (+v + 8) / 255));
+    const lum = a => 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2], sat = a => Math.max(...a) - Math.min(...a);
+    const nonGrey = cols.filter(a => sat(a) > 0.08);
+    if (!nonGrey.length) return res(null);
+    const dark = [...cols].filter(a => lum(a) < 0.25 && sat(a) > 0.02).sort((a, b) => lum(a) - lum(b))[0] || mix(nonGrey[0], [0, 0, 0], 0.7);
+    const acc = [...nonGrey].sort((a, b) => sat(b) - sat(a))[0];
+    const light = [...nonGrey].filter(a => lum(a) > 0.8).sort((a, b) => lum(b) - lum(a))[0] || mix(acc, [1, 1, 1], 0.85);
+    res({ primary: toHex(dark), accent: toHex(acc), light: toHex(light) });
+  }; im.onerror = () => res(null); im.src = src; });
+}
+async function loadBrand() {
+  const saved = S.store && S.store.kind === 'fs' ? await S.store.readJSON('_brand/brand.json') : null;
+  S.brand = { ...window.MH_BRAND_DEFAULT, ...(saved || {}) }; applyBrandCss();
+}
 
 /* ---------------- tiny IndexedDB (เก็บ handle ของโฟลเดอร์กลาง) ---------------- */
 const idb = {
@@ -225,7 +261,8 @@ const S = {
   store: null, projects: [], project: null, items: {}, log: [],
   view: 'checklist', sec: 0, q: '', mine: false, stFilter: '',
   user: JSON.parse(localStorage.getItem('mh_user') || 'null'),
-  buildOut: null
+  buildOut: null,
+  brand: { ...window.MH_BRAND_DEFAULT }
 };
 const depts = () => (S.project?.departments || MH_DEPARTMENTS);
 const dept = id => depts().find(d => d.id === id) || { id, th: id, en: id, color: '#64748b' };
@@ -339,7 +376,7 @@ function render() {
   const dotCls = S.store.kind === 'fs' ? 'dot' : 'dot demo';
   app.innerHTML = `
   <div class="top">
-    <div class="brand"><div class="logo">📘</div><div>Manual Hub<small>Instruction Manual Builder</small></div></div>
+    <div class="brand"><div class="logo">${logoImg()}</div><div>Manual Hub<small>${esc(S.brand.company || "Instruction Manual Builder")}</small></div></div>
     <div class="proj"><select id="projSel">
       ${S.projects.map(p => `<option value="${esc(p.folder)}" ${S.project?.folder === p.folder ? 'selected' : ''}>${esc(p.jobNo)} — ${esc(p.name)}</option>`).join('')}
       <option value="__new">＋ สร้าง Project ใหม่…</option>
@@ -362,7 +399,7 @@ function render() {
 function ringSVG(pct, size = 34) {
   const r = (size - 6) / 2, c = 2 * Math.PI * r;
   return `<svg class="ring" width="${size}" height="${size}"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="#e5eaf1" stroke-width="4"/>
-  <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${pct === 100 ? '#10b981' : '#0ea5e9'}" stroke-width="4" stroke-linecap="round"
+  <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${pct === 100 ? '#10b981' : 'var(--accent)'}" stroke-width="4" stroke-linecap="round"
    stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - pct / 100)}" transform="rotate(-90 ${size/2} ${size/2})"/>
   <text x="50%" y="54%" text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="700" fill="#334155">${pct}%</text></svg>`;
 }
@@ -521,16 +558,36 @@ function renderSettings() {
     ${f('company', 'บริษัทผู้ผลิต', true)}
     ${f('preparedBy', 'Prepared by')}${f('checkedBy', 'Checked by')}${f('approvedBy', 'Approved by')}${f('approverTitle', 'ตำแหน่งผู้อนุมัติ')}
   </div></div>
+  <h2 style="font-size:17px;margin:26px 0 10px">แบรนด์และปก <span class="meta" style="font-weight:400">· ใช้ร่วมกันทุก Project (บันทึกที่ _brand\\brand.json)</span></h2>
+  <div class="card pad"><div class="grid g2">
+    <div>
+      <div class="brandprev"><div class="lg">${S.brand.logo ? `<img src="${S.brand.logo}" alt="logo">` : '<span class="meta">ไม่มีโลโก้</span>'}</div>
+        <div><label class="btn">⬆ อัปโหลดโลโก้ (PNG / JPG)<input type="file" id="bLogo" hidden accept="image/png,image/jpeg"></label>
+          <div style="margin-top:8px"><button class="btn ghost" id="bNoLogo">ไม่ใช้โลโก้</button></div>
+          <div class="meta" style="margin-top:6px">แนะนำ PNG พื้นหลังโปร่งใส ไม่เกิน 1 MB</div></div></div>
+      <div class="sw" style="margin-top:16px"><span style="background:${S.brand.primary}"></span><span style="background:${S.brand.accent}"></span><span style="background:${S.brand.light}"></span></div>
+    </div>
+    <div class="form">
+      <label class="full">ชื่อบริษัท (แสดงบนปก / Footer)<input id="bCo" value="${esc(S.brand.company)}"></label>
+      <label class="full">Tagline / แผนก (ไม่บังคับ)<input id="bTag" value="${esc(S.brand.tagline)}" placeholder="เช่น Design Department"></label>
+      <label>สีหลัก (Primary)<input type="color" id="bP" value="${S.brand.primary}"></label>
+      <label>สีเน้น (Accent)<input type="color" id="bA" value="${S.brand.accent}"></label>
+      <label>สีพื้นอ่อน (Light)<input type="color" id="bL" value="${S.brand.light}"></label>
+      <label>&nbsp;<button class="btn" id="bLogoColors" type="button">ดึงสีจากโลโก้</button></label>
+    </div></div>
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+      <button class="btn pri" id="bSave">บันทึกแบรนด์</button><button class="btn" id="bPrev">ดูตัวอย่างปก</button><button class="btn ghost" id="bReset">คืนค่าเริ่มต้น</button>
+    </div></div>
   <h2 style="font-size:17px;margin:26px 0 10px">โครงสร้างรายการเอกสาร</h2>
   ${S.project.sections.map((s, si) => `<div class="card">
     <div class="chhead"><span class="secletter" style="width:30px;height:30px;font-size:14px">${s.code}</span><span class="chtitle">${esc(s.title)}</span><span class="spacer"></span>
       <button class="btn" data-addch="${si}">＋ เพิ่มหัวข้อ</button></div>
     <table>${s.chapters.map((c, ci) => `
-      <tr class="grp"><td colspan="4" style="display:flex;gap:10px;align-items:center">
+      <tr class="grp"><td colspan="4"><div style="display:flex;gap:10px;align-items:center">
         <b style="min-width:30px">${s.code}${ci + 1}</b>
         <input value="${esc(c.title)}" data-chtitle="${si}.${ci}" style="flex:1;padding:6px 8px;border:1px solid var(--line);border-radius:6px">
         <select data-chowner="${si}.${ci}" style="padding:6px;border:1px solid var(--line);border-radius:6px">${depts().map(d => `<option value="${d.id}" ${c.owner === d.id ? 'selected' : ''}>${esc(d.th)}</option>`).join('')}</select>
-        <button class="btn" data-additem="${si}.${ci}">＋ เพิ่มเอกสาร</button></td></tr>
+        <button class="btn" data-additem="${si}.${ci}" style="white-space:nowrap">＋ เพิ่มเอกสาร</button></div></td></tr>
       ${c.items.map((it, ii) => `<tr><td class="no">${s.code}${ci + 1}.${ii + 1}</td><td>${it.group ? `<span class="meta">${esc(it.group)} › </span>` : ''}${esc(it.title)}</td><td class="docno">${esc(it.docNo)}</td>
         <td class="acts"><button class="iconbtn" data-edititem="${si}.${ci}.${ii}">✎</button><button class="iconbtn" data-up="${si}.${ci}.${ii}">↑</button><button class="iconbtn" data-delitem="${si}.${ci}.${ii}">🗑</button></td></tr>`).join('')}`).join('')}
     </table></div>`).join('')}`;
@@ -582,6 +639,19 @@ function bindMain() {
     main.querySelectorAll('[data-chowner]').forEach(i => { const [a, b] = i.dataset.chowner.split('.'); S.project.sections[a].chapters[b].owner = i.value; });
     await saveProject(); toast('บันทึกแล้ว'); render();
   };
+  if ($('#bSave')) {
+    const readForm = () => Object.assign(S.brand, { company: $('#bCo').value.trim(), tagline: $('#bTag').value.trim(), primary: $('#bP').value, accent: $('#bA').value, light: $('#bL').value });
+    ['#bP', '#bA', '#bL'].forEach(id => $(id).oninput = () => { readForm(); applyBrandCss(); });
+    $('#bLogo').onchange = e => { const f = e.target.files[0]; if (!f) return; if (f.size > 1048576) return toast('ไฟล์โลโก้ใหญ่เกิน 1 MB');
+      const rd = new FileReader(); rd.onload = () => { readForm(); S.brand.logo = rd.result; render(); toast('เปลี่ยนโลโก้แล้ว — กด "บันทึกแบรนด์" เพื่อใช้กับทุกคน'); }; rd.readAsDataURL(f); };
+    $('#bNoLogo').onclick = () => { readForm(); S.brand.logo = ''; render(); };
+    $('#bLogoColors').onclick = async () => { readForm(); const c = await colorsFromLogo(S.brand.logo); if (!c) return toast('ดึงสีจากโลโก้ไม่ได้');
+      Object.assign(S.brand, c); applyBrandCss(); render(); toast('ตั้งสีตามโลโก้แล้ว'); };
+    $('#bSave').onclick = async () => { readForm(); applyBrandCss();
+      try { await S.store.writeJSON('_brand/brand.json', S.brand); toast('บันทึกแบรนด์แล้ว'); } catch (e) { toast('บันทึกไม่สำเร็จ: ' + e.message); } render(); };
+    $('#bReset').onclick = () => { S.brand = { ...window.MH_BRAND_DEFAULT }; applyBrandCss(); render(); toast('คืนค่าเริ่มต้นแล้ว (ยังไม่บันทึก)'); };
+    $('#bPrev').onclick = () => { readForm(); applyBrandCss(); S.view = 'build'; render(); buildManual(true); };
+  }
   const idx = s => s.split('.').map(Number);
   main.querySelectorAll('[data-chowner],[data-chtitle]').forEach(el => el.onchange = () => $('#saveInfo').click());
   main.querySelectorAll('[data-addch]').forEach(b => b.onclick = async () => { const t = prompt('ชื่อหัวข้อใหม่ (ภาษาอังกฤษ สำหรับพิมพ์ในเล่ม):'); if (!t) return;
@@ -672,18 +742,25 @@ function moreDialog(row) {
 
 /* ======================= PDF BUILDER ======================= */
 const A4 = [595.28, 841.89];
-const NAVY = [0.043, 0.122, 0.227], ACC = [0.055, 0.647, 0.914], GREY = [0.39, 0.45, 0.55], LIGHT = [0.94, 0.96, 0.98];
+let NAVY, ACC, ACCT, LIGHTC; const GREY = [0.39, 0.45, 0.55], LIGHT = [0.94, 0.96, 0.98];
+const hex2rgb = h => { h = String(h || '#000').replace('#', ''); if (h.length === 3) h = [...h].map(c => c + c).join(''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255); };
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const toHex = a => '#' + a.map(v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('');
+function setBrandColors() { const B = S.brand; NAVY = hex2rgb(B.primary); ACC = hex2rgb(B.accent); LIGHTC = hex2rgb(B.light); ACCT = mix(ACC, [0, 0, 0], 0.38); }
 const winAnsi = s => String(s ?? '').replace(/[^\x20-\x7E -ÿ–—‘’“”•…]/g, '?');
 
 async function buildManual(previewOnly) {
   const { PDFDocument, StandardFonts, rgb, PDFName, PDFHexString, PDFNumber } = PDFLib;
   const C = a => rgb(a[0], a[1], a[2]);
-  const o = S.buildOpts; const P = S.project; const info = P.info;
+  const o = S.buildOpts; const P = S.project; const info = P.info; const B = S.brand; setBrandColors();
+  const company = info.company || B.company || '';
   const logLines = []; const log = s => { logLines.push(s); S.buildLog = logLines.join('\n'); const el = $('#prog'); if (el) { el.textContent = S.buildLog; el.scrollTop = 1e9; } };
   log(`เริ่มสร้างเล่ม ${P.jobNo} Rev.${info.rev || 0} …`);
   const doc = await PDFDocument.create();
-  doc.setTitle(`${P.jobNo} Instruction Manual Rev.${info.rev || 0}`); doc.setAuthor(info.company || ''); doc.setCreator('Manual Hub');
+  doc.setTitle(`${P.jobNo} Instruction Manual Rev.${info.rev || 0}`); doc.setAuthor(info.company || S.brand.company || ''); doc.setCreator('Manual Hub');
   const F = await doc.embedFont(StandardFonts.Helvetica), FB = await doc.embedFont(StandardFonts.HelveticaBold);
+  let LOGO = null;
+  try { if (B.logo) LOGO = /^data:image\/png/.test(B.logo) ? await doc.embedPng(B.logo) : await doc.embedJpg(B.logo); } catch (e) { log('โหลดโลโก้ไม่สำเร็จ: ' + e.message); }
   const txt = (pg, s, x, y, size, font = F, color = NAVY, maxW) => {
     s = winAnsi(s);
     if (maxW) while (s.length > 3 && font.widthOfTextAtSize(s, size) > maxW) s = s.slice(0, -2).trimEnd() + '…';
@@ -744,7 +821,7 @@ async function buildManual(previewOnly) {
           } else if (o.placeholder) {
             const pg = doc.addPage(A4);
             pg.drawRectangle({ x: 60, y: 360, width: A4[0] - 120, height: 140, borderColor: C(ACC), borderWidth: 1.2, color: C(LIGHT) });
-            txt(pg, r.no, 84, 462, 14, FB, ACC); txt(pg, title, 84, 438, 13, FB, NAVY, A4[0] - 170);
+            txt(pg, r.no, 84, 462, 14, FB, ACCT); txt(pg, title, 84, 438, 13, FB, NAVY, A4[0] - 170);
             txt(pg, 'DOCUMENT TO BE PROVIDED', 84, 400, 11, F, GREY);
             log(`  … ${r.no} ${title} — ยังไม่มีไฟล์ (ใส่หน้าแทน)`);
           } else { log(`  – ${r.no} ${title} — ข้าม (ยังไม่มีไฟล์/ยังไม่อนุมัติ)`); }
@@ -779,7 +856,7 @@ async function buildManual(previewOnly) {
       } else {
         const ind = t.level === 1 ? 60 : 84, f = t.level === 1 ? FB : F, sz = t.level === 1 ? 10 : 9;
         const col = t.page == null && t.level === 2 ? GREY : NAVY;
-        const w1 = txt(pg, t.label, ind, y, sz, FB, t.level === 1 ? ACC : GREY);
+        txt(pg, t.label, ind, y, sz, FB, t.level === 1 ? ACCT : GREY);
         const maxT = A4[0] - 60 - (ind + 46) - 90;
         const wt = txt(pg, t.title, ind + 46, y, sz, f, col, maxT);
         let after = ind + 46 + wt + 6;
@@ -826,68 +903,93 @@ async function buildManual(previewOnly) {
   showOut(bytes, name, saved);
 
   function header(pg, title) {
-    pg.drawRectangle({ x: 0, y: A4[1] - 8, width: A4[0], height: 8, color: C(ACC) });
-    txt(pg, title, 50, A4[1] - 62, 20, FB, NAVY);
-    right(pg, `${P.jobNo}  |  Rev.${info.rev || 0}`, A4[0] - 50, A4[1] - 58, 9, F, GREY);
-    pg.drawLine({ start: { x: 50, y: A4[1] - 76 }, end: { x: A4[0] - 50, y: A4[1] - 76 }, thickness: 0.8, color: C([0.85, 0.88, 0.92]) });
-    right(pg, `${info.product || ''} ${info.rating ? '· ' + info.rating : ''}`, A4[0] - 50, 24, 8, F, GREY);
+    const [W, H] = A4;
+    pg.drawRectangle({ x: 0, y: H - 10, width: W, height: 10, color: C(NAVY) });
+    pg.drawRectangle({ x: 0, y: H - 13, width: W * 0.35, height: 3, color: C(ACC) });
+    txt(pg, title, 50, H - 64, 20, FB, NAVY);
+    let lx = W - 50;
+    if (LOGO) { const s = 40 / LOGO.height; lx = W - 50 - LOGO.width * s; pg.drawImage(LOGO, { x: lx, y: H - 80, width: LOGO.width * s, height: 40 }); lx -= 14; }
+    right(pg, `${P.jobNo} IM  |  Rev.${info.rev || 0}`, lx, H - 60, 9, FB, NAVY);
+    right(pg, company, lx, H - 72, 7.5, F, GREY);
+    pg.drawLine({ start: { x: 50, y: H - 90 }, end: { x: W - 50, y: H - 90 }, thickness: 0.8, color: C([0.85, 0.88, 0.92]) });
+    right(pg, `${info.product || ''} ${info.rating ? '· ' + info.rating : ''}`, W - 50, 24, 8, F, GREY);
+  }
+  function wrap(pg, s, x, y, size, font, color, maxW, lh) {
+    const words = winAnsi(s).split(' '); let line = '';
+    for (const w of words) { const t = line ? line + ' ' + w : w; if (font.widthOfTextAtSize(t, size) > maxW && line) { txt(pg, line, x, y, size, font, color); y -= lh; line = w; } else line = t; }
+    if (line) { txt(pg, line, x, y, size, font, color); y -= lh; }
+    return y;
   }
   function drawCover(pg) {
-    const [W, H] = A4;
-    pg.drawRectangle({ x: 0, y: 0, width: W, height: H, color: C([1, 1, 1]) });
-    pg.drawRectangle({ x: 0, y: H - 300, width: W, height: 300, color: C(NAVY) });
-    pg.drawRectangle({ x: 0, y: H - 306, width: W * 0.42, height: 6, color: C(ACC) });
-    // decorative circles
-    pg.drawCircle({ x: W - 40, y: H - 60, size: 150, color: C([0.08, 0.2, 0.36]) });
-    pg.drawCircle({ x: W - 20, y: H - 230, size: 70, color: C([0.1, 0.25, 0.43]) });
-    txt(pg, (info.company || '').toUpperCase(), 50, H - 60, 10, FB, [0.6, 0.78, 0.95]);
-    txt(pg, 'INSTRUCTION', 50, H - 150, 40, FB, [1, 1, 1]);
-    txt(pg, 'MANUAL', 50, H - 195, 40, FB, ACC);
-    txt(pg, `${info.rating || ''}`, 50, H - 240, 14, F, [0.85, 0.9, 0.97]);
-    txt(pg, `${info.product || ''}`, 50, H - 262, 14, FB, [1, 1, 1]);
-    // project block
-    let y = H - 360;
-    [['CUSTOMER', info.customer], ['PROJECT', info.projectName], ['REF. NO.', `${P.jobNo} IM`], ['SERIAL NO.', info.serialNo], ['REVISION', String(info.rev ?? 0)], ['DATE', info.date]].forEach(([k, v]) => {
-      txt(pg, k, 50, y, 8, FB, GREY); txt(pg, v || '-', 150, y, 11, FB, NAVY, W - 210); y -= 24;
-    });
-    // section tiles
-    const tw = (W - 100 - 3 * 10) / 4; y = 170;
+    const [W, H] = A4; const WHITE = [1, 1, 1];
+    /* --- header: logo + company + ref --- */
+    let tx = 50;
+    if (LOGO) { const h = 74, s = h / LOGO.height; pg.drawImage(LOGO, { x: 50, y: H - 112, width: LOGO.width * s, height: h }); tx = 50 + LOGO.width * s + 16; }
+    txt(pg, company.toUpperCase(), tx, H - 70, 15, FB, NAVY, W - tx - 170);
+    if (B.tagline) txt(pg, B.tagline, tx, H - 86, 9, F, GREY, W - tx - 170);
+    pg.drawRectangle({ x: tx, y: H - 100, width: 36, height: 3, color: C(ACC) });
+    right(pg, 'DOCUMENT NO.', W - 50, H - 58, 7, FB, GREY);
+    right(pg, `${P.jobNo}-IM`, W - 50, H - 76, 14, FB, NAVY);
+    right(pg, `REV. ${info.rev ?? 0}`, W - 50, H - 94, 10, FB, ACCT);
+    /* --- hero block with rising-sun motif (จากโลโก้) --- */
+    const top = H - 138, bot = H - 470;
+    pg.drawRectangle({ x: 0, y: bot, width: W, height: top - bot, color: C(NAVY) });
+    const sx = W - 120;
+    [200, 165].forEach((r, i) => pg.drawCircle({ x: sx, y: bot, size: r, borderColor: C(LIGHTC), borderWidth: 1, borderOpacity: 0.18 + i * 0.1 }));
+    pg.drawCircle({ x: sx, y: bot, size: 125, color: C(ACC) });
+    for (let a = 15; a <= 165; a += 15) { const rad = a * Math.PI / 180;
+      pg.drawLine({ start: { x: sx + Math.cos(rad) * 132, y: bot + Math.sin(rad) * 132 }, end: { x: sx + Math.cos(rad) * 150, y: bot + Math.sin(rad) * 150 }, thickness: 2.5, color: C(ACC), opacity: 0.85 }); }
+    pg.drawRectangle({ x: 0, y: 0, width: W, height: bot, color: C(WHITE) });   // ตัดครึ่งล่างของดวงอาทิตย์
+    pg.drawRectangle({ x: 0, y: bot - 6, width: W * 0.45, height: 6, color: C(ACC) });
+    txt(pg, 'INSTRUCTION', 50, top - 92, 42, FB, WHITE);
+    txt(pg, 'MANUAL', 50, top - 140, 42, FB, ACC);
+    pg.drawRectangle({ x: 52, y: top - 162, width: 60, height: 3, color: C(LIGHTC) });
+    txt(pg, info.rating || '', 50, top - 192, 14, F, LIGHTC, W - 330);
+    txt(pg, info.product || '', 50, top - 214, 15, FB, WHITE, W - 330);
+    /* --- project information --- */
+    let y = bot - 46;
+    const field = (k, v, x, y, w) => { txt(pg, k, x, y + 13, 7, FB, GREY); txt(pg, v || '-', x, y, 11.5, FB, NAVY, w); };
+    field('CUSTOMER', info.customer, 50, y, W - 100); y -= 36;
+    field('PROJECT', info.projectName, 50, y, W - 100); y -= 36;
+    field('SERIAL NO.', info.serialNo, 50, y, 150); field('DATE OF ISSUE', info.date, 230, y, 150); field('REF. NO.', `${P.jobNo} IM`, 410, y, 140);
+    /* --- section tiles --- */
+    const tw = (W - 100 - 3 * 10) / 4; y = 138;
     P.sections.slice(0, 4).forEach((s, i) => {
       const x = 50 + i * (tw + 10);
-      pg.drawRectangle({ x, y, width: tw, height: 78, color: C(LIGHT) });
-      pg.drawRectangle({ x, y: y + 74, width: tw, height: 4, color: C(i % 2 ? NAVY : ACC) });
-      txt(pg, s.code, x + 10, y + 44, 22, FB, ACC);
-      const words = winAnsi(s.title).split(' '); let line = '', ly = y + 28;
-      for (const w of words) { const t = line ? line + ' ' + w : w; if (FB.widthOfTextAtSize(t, 7.5) > tw - 20) { txt(pg, line, x + 10, ly, 7.5, FB, NAVY); ly -= 10; line = w; } else line = t; }
-      if (line) txt(pg, line, x + 10, ly, 7.5, FB, NAVY);
+      pg.drawRectangle({ x, y, width: tw, height: 80, color: C(LIGHTC), opacity: 0.55 });
+      pg.drawRectangle({ x, y: y + 76, width: tw, height: 4, color: C(i % 2 ? NAVY : ACC) });
+      txt(pg, s.code, x + 10, y + 46, 22, FB, NAVY);
+      wrap(pg, s.title, x + 10, y + 30, 7.5, FB, NAVY, tw - 20, 10);
     });
-    // approval table
-    const cols = [['PREPARED', info.preparedBy], ['CHECKED', info.checkedBy], ['APPROVED', info.approvedBy]];
-    const cw = (W - 100) / 3; y = 70;
+    /* --- approval --- */
+    const cols = [['PREPARED BY', info.preparedBy], ['CHECKED BY', info.checkedBy], ['APPROVED BY', info.approvedBy]];
+    const cw = (W - 100) / 3; y = 42;
     cols.forEach(([k, v], i) => {
-      const x = 50 + i * cw;
-      pg.drawRectangle({ x, y, width: cw - 8, height: 72, borderColor: C([0.85, 0.88, 0.92]), borderWidth: 0.8 });
-      txt(pg, k, x + 10, y + 58, 7.5, FB, GREY);
-      txt(pg, v || '', x + 10, y + 12, 9.5, FB, NAVY, cw - 30);
-      if (i === 2 && info.approverTitle) txt(pg, info.approverTitle, x + 10, y + 2 - 0, 6.5, F, GREY);
+      const x = 50 + i * cw, w = cw - 8;
+      pg.drawRectangle({ x, y, width: w, height: 80, borderColor: C([0.85, 0.88, 0.92]), borderWidth: 0.8 });
+      pg.drawRectangle({ x, y: y + 64, width: w, height: 16, color: C(NAVY) });
+      txt(pg, k, x + 8, y + 69, 7, FB, WHITE);
+      pg.drawLine({ start: { x: x + 8, y: y + 24 }, end: { x: x + w - 8, y: y + 24 }, thickness: 0.5, color: C([0.8, 0.83, 0.88]) });
+      txt(pg, v || '', x + 8, y + 12, 8.5, FB, NAVY, w - 16);
+      if (i === 2 && info.approverTitle) txt(pg, info.approverTitle, x + 8, y + 3, 6.5, F, GREY, w - 16);
     });
     pg.drawRectangle({ x: 0, y: 0, width: W, height: 26, color: C(NAVY) });
-    txt(pg, (info.company || '').toUpperCase(), 50, 9, 8, FB, [1, 1, 1]);
-    right(pg, 'Generated by Manual Hub', W - 50, 9, 7, F, [0.6, 0.7, 0.85]);
+    pg.drawRectangle({ x: 0, y: 26, width: W * 0.2, height: 2, color: C(ACC) });
+    txt(pg, company.toUpperCase(), 50, 9, 8, FB, WHITE);
+    right(pg, `INSTRUCTION MANUAL  ·  ${P.jobNo}`, W - 50, 9, 7.5, F, LIGHTC);
   }
   function drawDivider(pg, s, chs) {
     const [W, H] = A4;
     pg.drawRectangle({ x: 0, y: 0, width: 190, height: H, color: C(NAVY) });
+    pg.drawCircle({ x: 95, y: 0, size: 70, color: C(ACC) });    // อาทิตย์ขึ้นที่มุมล่าง
     pg.drawRectangle({ x: 190, y: 0, width: 6, height: H, color: C(ACC) });
-    txt(pg, 'SECTION', 40, H - 140, 14, FB, [0.6, 0.78, 0.95]);
+    txt(pg, 'SECTION', 40, H - 140, 14, FB, LIGHTC);
     txt(pg, s.code, 36, H - 290, 150, FB, [1, 1, 1]);
-    // title wrap
-    let y = H - 150; const words = winAnsi(s.title).split(' '); let line = '';
-    for (const w of words) { const t = line ? line + ' ' + w : w; if (FB.widthOfTextAtSize(t, 26) > W - 290) { txt(pg, line, 236, y, 26, FB, NAVY); y -= 32; line = w; } else line = t; }
-    if (line) { txt(pg, line, 236, y, 26, FB, NAVY); y -= 32; }
-    y -= 20; pg.drawLine({ start: { x: 236, y }, end: { x: W - 50, y }, thickness: 1, color: C(ACC) }); y -= 30;
-    chs.forEach(c => { txt(pg, c.label, 236, y, 11, FB, ACC); txt(pg, c.title, 276, y, 11, F, NAVY, W - 380); right(pg, c.page == null ? '-' : 'p. ' + (c.page + 1), W - 50, y, 10, F, GREY); y -= 24; });
-    txt(pg, `${P.jobNo}  |  ${info.product || ''}`, 40, 40, 8, F, [0.6, 0.7, 0.85]);
+    let y = wrap(pg, s.title, 236, H - 150, 26, FB, NAVY, W - 290, 32);
+    y -= 20; pg.drawLine({ start: { x: 236, y }, end: { x: W - 50, y }, thickness: 1.2, color: C(ACC) }); y -= 30;
+    chs.forEach(c => { txt(pg, c.label, 236, y, 11, FB, ACCT); txt(pg, c.title, 276, y, 11, F, NAVY, W - 380); right(pg, c.page == null ? '-' : 'p. ' + (c.page + 1), W - 50, y, 10, F, GREY); y -= 24; });
+    if (LOGO) { const h = 54, sc = h / LOGO.height; pg.drawImage(LOGO, { x: W - 50 - LOGO.width * sc, y: 48, width: LOGO.width * sc, height: h }); }
+    txt(pg, `${P.jobNo}  |  ${info.product || ''}`, 40, H - 40, 8, F, LIGHTC);
   }
   function addOutline(doc, items) {
     const ctx = doc.context;
@@ -930,7 +1032,7 @@ async function renderWelcome() {
   const saved = await idb.get('root').catch(() => null);
   const fsOK = 'showDirectoryPicker' in window;
   $('#app').innerHTML = `<div class="welcome"><div class="wbox">
-    <div class="brand" style="color:var(--navy)"><div class="logo">📘</div><div>Manual Hub<small style="color:var(--muted)">Instruction Manual Builder</small></div></div>
+    <div class="brand" style="color:var(--navy)"><div class="logo" style="border:1px solid var(--line)">${logoImg()}</div><div>Manual Hub<small style="color:var(--muted)">Instruction Manual Builder</small></div></div>
     <h1>รวบรวมเอกสารทำ Instruction Manual — ทุกฝ่าย ในที่เดียว</h1>
     <p>แต่ละฝ่ายแนบเอกสารตามรายการของตัวเอง → Document Control ตรวจ/อนุมัติ → กดปุ่มเดียวได้เล่ม Manual PDF ฉบับสมบูรณ์ พร้อมปก สารบัญ เลขหน้า และ Bookmark ไฟล์ทั้งหมดเก็บที่ Folder กลาง:</p>
     <div class="path"><span>${esc(SHARE_HINT)}</span><button class="btn" id="copyPath">คัดลอก</button></div>
@@ -958,7 +1060,7 @@ async function renderWelcome() {
   };
 }
 async function startFs(handle) {
-  S.store = new FsStore(handle); await loadProjects();
+  S.store = new FsStore(handle); await loadBrand(); await loadProjects();
   const last = localStorage.getItem('mh_last');
   const pick = S.projects.find(p => p.folder === last) || S.projects[0];
   if (pick) await openProject(pick.folder); else render();
@@ -968,7 +1070,7 @@ async function startFs(handle) {
 
 /* ---------------- demo data ---------------- */
 async function startDemo() {
-  S.store = new MemStore();
+  S.store = new MemStore(); await loadBrand();
   if (!S.user) S.user = { name: 'Demo User', dept: 'DC', reviewer: true };
   const info = { jobNo: 'PP0990D', rev: '1', product: 'POWER TRANSFORMER', rating: '120/130 MVA, 33/132 kV', customer: 'ETD ENERGY SDN BHD',
     projectName: 'CAHAYA PETRA SDN BHD PROJECT', serialNo: 'PP0990D01', date: '25 September 2026', company: 'DAIHEN ELECTRIC CO., LTD.',
@@ -1005,6 +1107,7 @@ async function startDemo() {
 }
 
 /* boot */
+applyBrandCss();
 render();
 </script>
 </body>
