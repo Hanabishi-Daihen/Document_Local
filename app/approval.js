@@ -209,7 +209,8 @@ const AP = (() => {
       ${p.issues.slice().reverse().map((is, i) => `<div class="hist ${i ? 'old' : ''}">
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="revbadge" style="${i ? 'background:#64748b' : ''}">Rev.${is.rev}</span>
           <b>${fmtTh(is.date)}</b><span class="meta">โดย ${esc(is.by)} · ส่งคืนภายใน ${fmtTh(is.returnBy)}</span><span class="spacer"></span>
-          ${is.file ? `<button class="btn" data-dl="${is.rev}">⬇ ${esc(split(is.file).pop())}</button>` : ''}</div>
+          ${is.file ? `<button class="btn" data-dl="${is.rev}">⬇ ${esc(split(is.file).pop())}</button>` : ''}
+          ${i === 0 ? `<button class="btn bad" data-undo="${is.rev}" title="ยกเลิก Revision นี้ (เช่น กดออกผิด)">🗑 ลบ Rev.${is.rev}</button>` : ''}</div>
         <div style="margin-top:6px">${esc(is.note || '')}</div>
         ${is.changes && (is.changes.revised.length + is.changes.added.length + is.changes.deleted.length) && is.rev > 0 ? `<ul>
           ${is.changes.revised.map(c => `<li><span class="chg revised" style="padding:1px 7px"><span class="tri"></span> ${is.rev}</span> <span class="dwg">${esc(c.dwgNo)}</span> Rev.${esc(c.from || '-')}→${esc(c.to || '-')} — ${esc(c.note || '')}</li>`).join('')}
@@ -258,6 +259,7 @@ const AP = (() => {
         };
       });
     });
+    m.querySelectorAll('[data-undo]').forEach(b => b.onclick = () => undoIssue());
     m.querySelectorAll('[data-dl]').forEach(b => b.onclick = async () => {
       const is = P().issues.find(x => String(x.rev) === b.dataset.dl);
       try { const blob = await S.store.readFile(is.file); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' })); a.download = split(is.file).pop(); a.click(); }
@@ -469,6 +471,7 @@ const AP = (() => {
       md.querySelector('#iPrev').onclick = async () => { const info = collect(); const bytes = await buildPdf(p, info, true); window.open(URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })), '_blank'); };
       md.querySelector('#iOk').onclick = async () => {
         const info = collect();
+        if (nothing && !confirm(`ไม่มีแบบที่เปลี่ยนแปลงจาก Rev.${li.rev}\nยืนยันออก Rev.${n} หรือไม่?`)) return;
         if (!info.note) info.note = ch.first ? 'First issue for approval' : `Revised ${ch.revised.length} drawing(s)${ch.added.length ? `, added ${ch.added.length}` : ''}${ch.deleted.length ? `, deleted ${ch.deleted.length}` : ''}`;
         if (!ch.first) { const empty = ch.revised.filter(id => !info.notes[id]); if (empty.length) return toast(`กรุณาระบุรายละเอียดการแก้ไข ${empty.length} แบบ`); }
         md.querySelector('#iOk').disabled = true; md.querySelector('#iOk').textContent = 'กำลังสร้างเล่ม…';
@@ -501,6 +504,39 @@ const AP = (() => {
       <div style="display:flex;gap:8px"><a class="btn pri" href="${url}" download="${esc(name)}">⬇ ดาวน์โหลด ${esc(name)}</a><a class="btn" href="${url}" target="_blank">เปิดดู</a></div>
       <iframe class="preview" src="${url}" style="height:520px;margin-top:14px"></iframe></div>
       <div class="df"><button class="btn pri" id="dOk">ปิด</button></div>`, md => { md.querySelector('.dialog').classList.add('wide'); md.querySelector('#dOk').onclick = () => { closeModal(); render(); }; });
+  }
+  /* ลบ Revision ล่าสุดที่ออกไปแล้ว (เช่น กดออกผิด) → กลับไปเป็นสถานะก่อนออก
+     - ลบได้เฉพาะ Rev. ล่าสุด เพื่อให้ประวัติต่อเนื่อง
+     - แบบในรายการไม่ถูกลบ: แผ่นที่แก้ในรอบนั้นจะกลับมาเป็น "รอออก" พร้อมรายละเอียดการแก้ไขเดิม
+     - ไฟล์เล่ม PDF ย้ายไปไว้ที่ _issued/_deleted (ไม่ลบทิ้ง) */
+  function undoIssue() {
+    const p = P(); const is = lastIssue(p); if (!is) return;
+    const c = is.changes || { revised: [], added: [], deleted: [] };
+    const n = c.revised.length + c.added.length + c.deleted.length;
+    modal(`<div class="dh">ลบ ${esc(docNo(A.kind))} Rev.${is.rev}?</div><div class="db">
+      <p>ออกเมื่อ ${fmtTh(is.date)} โดย ${esc(is.by)} — “${esc(is.note || '')}”</p>
+      <ul class="meta" style="line-height:1.8">
+        <li>ประวัติ Rev.${is.rev} จะถูกลบ และ Package กลับไปเป็น ${is.rev ? `Rev.${is.rev - 1} (รอออก Rev.${is.rev})` : 'Draft (ยังไม่ออก)'}</li>
+        ${n ? `<li>แบบ ${n} แผ่นที่แก้ในรอบนี้ จะกลับมาเป็น “รอออก” พร้อมรายละเอียดการแก้ไขเดิม</li>` : ''}
+        <li>ไฟล์ ${esc(split(is.file || '').pop() || '')} ย้ายไปไว้ที่ <code>_issued\\_deleted</code> (ไม่ลบทิ้ง)</li>
+        ${is.customer?.status && is.customer.status !== 'pending' ? `<li style="color:var(--bad)">มีผลตอบกลับจากลูกค้าบันทึกไว้แล้ว (${custLabel(is.customer.status)}) — จะหายไปด้วย</li>` : ''}
+      </ul>
+      <label class="form" style="display:block"><span class="meta">พิมพ์ <b>Rev.${is.rev}</b> เพื่อยืนยัน</span><input id="uConfirm" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;margin-top:4px"></label>
+    </div><div class="df"><button class="btn" id="uC">ยกเลิก</button><button class="btn pri" id="uOk" style="background:var(--bad);border-color:var(--bad)">ลบ Rev.${is.rev}</button></div>`, md => {
+      md.querySelector('#uC').onclick = closeModal;
+      md.querySelector('#uOk').onclick = async () => {
+        if (md.querySelector('#uConfirm').value.trim().toLowerCase().replace(/\s/g, '') !== `rev.${is.rev}`) return toast(`กรุณาพิมพ์ Rev.${is.rev} เพื่อยืนยัน`);
+        // คืนรายละเอียดการแก้ไขให้แบบที่แก้ในรอบนี้
+        [...c.revised, ...c.added].forEach(x => { const it = p.items.find(i => i.id === x.id); if (it) it.changeNote = x.note || it.changeNote || ''; });
+        p.issues.pop();
+        // คำนวณ ▲ ล่าสุดของแต่ละแบบใหม่จาก Rev. ที่เหลือ
+        p.items.forEach(it => { delete it.lastChangedIn;
+          p.issues.forEach(x => { if (x.rev > 0 && x.changes && [...x.changes.revised, ...x.changes.added].some(y => y.id === it.id)) it.lastChangedIn = x.rev; }); });
+        if (is.file) { try { const blob = await S.store.readFile(is.file);
+          await S.store.writeFile(`${fileDir(A.kind)}/_issued/_deleted/${Date.now()}_${split(is.file).pop()}`, blob); await S.store.remove(is.file); } catch {} }
+        if (await save()) { try { await addLog('missing', null, `ลบ ${docNo(A.kind)} Rev.${is.rev}`); } catch {} closeModal(); toast(`ลบ Rev.${is.rev} แล้ว`); render(); }
+      };
+    });
   }
   async function preview() {
     const p = P(); const ch = changes(p);

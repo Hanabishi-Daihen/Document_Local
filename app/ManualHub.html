@@ -392,7 +392,7 @@ function render() {
     <div class="proj"><select id="projSel">
       ${S.projects.map(p => `<option value="${esc(p.folder)}" ${S.project?.folder === p.folder ? 'selected' : ''}>${esc(p.jobNo)} — ${esc(p.name)}</option>`).join('')}
       <option value="__new">＋ สร้าง Project ใหม่…</option>
-    </select></div>
+    </select>${S.project ? `<button class="iconbtn" id="projEdit" title="แก้ไขข้อมูล Project" style="color:#cbd5e1;margin-left:4px">✎</button>` : ''}</div>
     ${AP.modeSwitch()}
     ${S.project && S.mode === 'im' ? `<div class="tabs">
       ${[['checklist', 'รายการเอกสาร'], ['dashboard', 'ภาพรวม'], ['build', 'สร้างเล่ม Manual'], ['settings', 'ตั้งค่า Project']]
@@ -618,6 +618,7 @@ function bindTop() {
   $('#refreshBtn').onclick = async () => { if (S.store && S.project) { await refreshItems(); await AP.load(); render(); toast('อัปเดตข้อมูลล่าสุดแล้ว'); } };
   document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => switchMode(b.dataset.mode));
   if ($('#connBtn')) $('#connBtn').onclick = folderDialog;
+  if ($('#projEdit')) $('#projEdit').onclick = projectInfoDialog;
   if ($('#pickModeBtn')) $('#pickModeBtn').onclick = () => pickFolder(modeKey(S.mode));
   if (!S.project) return;
   if (S.mode === 'approval') return AP.bind();
@@ -702,6 +703,24 @@ function renderProfile(first) {
   });
 }
 
+/* แก้ไขข้อมูล Project ภายหลัง (ใช้ได้ทั้งสองโหมด) — ชื่อโฟลเดอร์ไม่เปลี่ยน */
+function projectInfoDialog() {
+  const i = S.project.info || {};
+  const F = [['jobNo', 'Job No.'], ['rev', 'Revision (IM)'], ['product', 'Product'], ['rating', 'Rating'], ['customer', 'Customer'], ['projectName', 'Project name'],
+    ['serialNo', 'Serial No.'], ['date', 'วันที่ (IM)'], ['company', 'บริษัทผู้ผลิต', true]];
+  modal(`<div class="dh">แก้ไขข้อมูล Project · ${esc(S.project.jobNo)}</div><div class="db">
+    <p class="meta" style="margin-top:0">โฟลเดอร์: <b>${esc(S.store.label)} › ${esc(S.project.folder)}</b> · ข้อมูลนี้ใช้บนปกเอกสารทุกเล่ม (เล่มที่ออกไปแล้วไม่เปลี่ยน)</p>
+    <div class="form">${F.map(([k, t, full]) => `<label class="${full ? 'full' : ''}">${t}<input data-pi="${k}" value="${esc(k === 'jobNo' ? (i.jobNo || S.project.jobNo) : i[k] || '')}"></label>`).join('')}</div></div>
+    <div class="df"><button class="btn" id="piC">ยกเลิก</button><button class="btn pri" id="piOk">บันทึก</button></div>`, m => {
+    m.querySelector('#piC').onclick = closeModal;
+    m.querySelector('#piOk').onclick = async () => {
+      m.querySelectorAll('[data-pi]').forEach(x => S.project.info[x.dataset.pi] = x.value.trim());
+      const job = S.project.info.jobNo.toUpperCase(); if (!job) return toast('กรุณากรอก Job No.');
+      S.project.jobNo = S.project.info.jobNo = job;
+      await saveProject(); await loadProjects(); closeModal(); toast('บันทึกข้อมูล Project แล้ว'); render();
+    };
+  });
+}
 function newProjectDialog() {
   modal(`<div class="dh">สร้าง Project ใหม่</div><div class="db">
     <p class="meta" style="margin-top:0">สร้างใน: <b>${esc(S.store.label)}</b> · ใช้โฟลเดอร์งานที่มีอยู่แล้วได้ (เลือกจากรายการ) หรือพิมพ์ชื่อใหม่</p>
@@ -1076,7 +1095,7 @@ async function loadCfg() {
   if (!c) { const old = await idb.get('root').catch(() => null); if (old) c = { im: { h: old, path: [] } }; }
   return c || {};
 }
-const cfgLabel = e => e ? [e.h.name, ...e.path].join(' › ') : '';
+const cfgLabel = e => e ? [(!e.h.name || /^[\\/]+$/.test(e.h.name)) ? 'โฟลเดอร์ที่เลือก' : e.h.name, ...e.path].join(' › ') : '';
 async function subDirs(h) { const out = []; try { for await (const [n, x] of h.entries()) if (x.kind === 'directory') out.push(n); } catch {} return out; }
 async function pickFolder(which) {        // which: 'both' | 'ap' | 'im'
   let h;
