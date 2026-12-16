@@ -156,6 +156,11 @@ iframe.preview{width:100%;height:640px;border:1px solid var(--line);border-radiu
 <script src="vendor/pdf-lib.min.js"></script>
 <script src="template.js"></script>
 <script src="brand/default-brand.js"></script>
+<script src="vendor/pdf.min.js"></script>
+<script src="vendor/pdf.worker.min.js"></script>
+<script src="titleblock.js"></script>
+<script src="ocr.js"></script>
+<script src="drawingreader.js"></script>
 <script>
 'use strict';
 /* =========================================================================
@@ -260,6 +265,7 @@ class MemStore {
 const S = {
   store: null, projects: [], project: null, items: {}, log: [],
   view: 'checklist', sec: 0, q: '', mine: false, stFilter: '',
+  mode: localStorage.getItem('mh_mode') || 'approval',
   user: JSON.parse(localStorage.getItem('mh_user') || 'null'),
   buildOut: null,
   brand: { ...window.MH_BRAND_DEFAULT }
@@ -304,7 +310,7 @@ async function openProject(folder) {
   const p = await S.store.readJSON(`${folder}/${DATA}/project.json`);
   if (!p) return toast('ไม่พบ project.json');
   p.folder = folder; S.project = p; localStorage.setItem('mh_last', folder);
-  await refreshItems(); render();
+  await refreshItems(); await AP.load(); render();
 }
 async function saveProject() {
   const p = { ...S.project }; delete p.folder;
@@ -381,7 +387,8 @@ function render() {
       ${S.projects.map(p => `<option value="${esc(p.folder)}" ${S.project?.folder === p.folder ? 'selected' : ''}>${esc(p.jobNo)} — ${esc(p.name)}</option>`).join('')}
       <option value="__new">＋ สร้าง Project ใหม่…</option>
     </select></div>
-    ${S.project ? `<div class="tabs">
+    ${AP.modeSwitch()}
+    ${S.project && S.mode === 'im' ? `<div class="tabs">
       ${[['checklist', 'รายการเอกสาร'], ['dashboard', 'ภาพรวม'], ['build', 'สร้างเล่ม Manual'], ['settings', 'ตั้งค่า Project']]
         .map(([k, t]) => `<button data-view="${k}" class="${S.view === k ? 'on' : ''}">${t}</button>`).join('')}
     </div>` : ''}
@@ -390,7 +397,7 @@ function render() {
     <button class="iconbtn" id="refreshBtn" title="โหลดข้อมูลล่าสุด" style="color:#cbd5e1">⟳</button>
     <button class="userchip" id="userBtn"><span class="avatar" style="background:${dept(S.user.dept).color}">${esc(S.user.name.slice(0, 2).toUpperCase())}</span>${esc(S.user.name)} · ${esc(dept(S.user.dept).th)}</button>
   </div>
-  ${S.project ? `<div class="wrap">${renderSide()}<div class="main" id="main">${renderMain()}</div></div>`
+  ${S.project ? (S.mode === 'approval' ? `<div class="wrap">${AP.side()}<div class="main" id="main">${AP.main()}</div></div>` : `<div class="wrap">${renderSide()}<div class="main" id="main">${renderMain()}</div></div>`)
     : `<div class="empty"><h2>ยังไม่มี Project</h2><p>เริ่มจากสร้าง Project ใหม่ (เช่น Job No. PP0990D) ระบบจะสร้างรายการเอกสารตาม Template 4 Section ให้อัตโนมัติ</p><button class="btn pri big" id="newProjBtn">＋ สร้าง Project ใหม่</button></div>`}
   `;
   bindTop();
@@ -601,8 +608,10 @@ function bindTop() {
   document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { S.view = b.dataset.view; render(); });
   document.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => { S.view = 'checklist'; S.sec = +b.dataset.sec; render(); window.scrollTo(0, 0); });
   $('#userBtn').onclick = () => renderProfile(false);
-  $('#refreshBtn').onclick = async () => { if (S.project) { await refreshItems(); render(); toast('อัปเดตข้อมูลล่าสุดแล้ว'); } };
+  $('#refreshBtn').onclick = async () => { if (S.project) { await refreshItems(); await AP.load(); render(); toast('อัปเดตข้อมูลล่าสุดแล้ว'); } };
+  document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { S.mode = b.dataset.mode; localStorage.setItem('mh_mode', S.mode); render(); });
   if (!S.project) return;
+  if (S.mode === 'approval') return AP.bind();
   const q = $('#q'); if (q) q.oninput = e => { S.q = e.target.value; $('#main').innerHTML = renderMain(); bindMain(); };
   if ($('#stF')) $('#stF').onchange = e => { S.stFilter = e.target.value; render(); };
   if ($('#mineF')) $('#mineF').onchange = e => { S.mine = e.target.checked; render(); };
@@ -1065,7 +1074,7 @@ async function startFs(handle) {
   const pick = S.projects.find(p => p.folder === last) || S.projects[0];
   if (pick) await openProject(pick.folder); else render();
   clearInterval(S._poll);
-  S._poll = setInterval(async () => { if (S.project && !$('#modal').innerHTML && S.view !== 'settings') { await refreshItems(); if (S.view !== 'build') { const y = window.scrollY; render(); window.scrollTo(0, y); } } }, 45000);
+  S._poll = setInterval(async () => { if (S.project && !$('#modal').innerHTML && (S.mode === 'approval' || S.view !== 'settings')) { await refreshItems(); await AP.load(); if (S.view !== 'build') { const y = window.scrollY; render(); window.scrollTo(0, y); } } }, 45000);
 }
 
 /* ---------------- demo data ---------------- */
@@ -1102,13 +1111,25 @@ async function startDemo() {
     if (k % 6 === 0) S.log.push({ t: at, user: by, dept: r.c.owner, action: 'upload', no: r.no, title: r.it.title, text: fname });
   }
   S.log.reverse();
+  for (const [id, v] of Object.entries(S.items)) await S.store.writeJSON(`PP0990D/${DATA}/items/${id}.json`, v);
+  for (const e of S.log) await S.store.writeJSON(`PP0990D/${DATA}/log/${new Date(e.t).toISOString().replace(/[:.]/g, '-')}_${uid()}.json`, e);
   S.projects = [{ folder: 'PP0990D', jobNo: 'PP0990D', name: info.projectName }];
+  /* Project ตัวอย่างสำหรับ Approval Drawing (PP1038D) */
+  const info2 = { jobNo: 'PP1038D', rev: '0', product: 'POWER TRANSFORMER', rating: '25/33 MVA, 69/13.8 kV', customer: 'DAVAO LIGHT AND POWER CO., INC.',
+    projectName: 'DAVAO LIGHT AND POWER CO., INC. PROJECT', serialNo: 'PP1038D01', date: '3 July 2026', company: 'DAIHEN ELECTRIC CO., LTD.',
+    preparedBy: '', checkedBy: '', approvedBy: '', approverTitle: '' };
+  const p2 = newProjectFromTemplate(info2); p2.folder = 'PP1038D';
+  await S.store.writeJSON(`PP1038D/${DATA}/project.json`, p2);
+  await AP.seedDemo(S.store, p2);
+  S.projects.push({ folder: 'PP1038D', jobNo: 'PP1038D', name: info2.projectName });
+  if (S.mode === 'approval') { await openProject('PP1038D'); return; }
+  await AP.load();
   render();
 }
 
-/* boot */
-applyBrandCss();
-render();
+/* boot (หลังโหลด approval.js) */
+window.addEventListener('DOMContentLoaded', () => { applyBrandCss(); render(); });
 </script>
+<script src="approval.js"></script>
 </body>
 </html>
