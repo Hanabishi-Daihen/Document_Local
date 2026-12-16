@@ -6,7 +6,7 @@
    - นำเข้า PDF → อ่าน TITLE / DRAWING NO. จาก title block อัตโนมัติ (ข้อความใน PDF / OCR / สารบัญเดิม)
    - ออกเอกสารเป็น Revision (Rev.0, Rev.1 …) ระบบเทียบกับครั้งก่อนเองว่าแบบไหน เพิ่ม / แก้ไข / ลบ
    - เล่ม PDF: ปก + สารบัญ (คลิกได้) + Revision Record + แบบทุกแผ่น พร้อม ▲ บอกแผ่นที่แก้ไข
-   ข้อมูล: <job>/_data/approval/<AC|AD>.json · ไฟล์แบบ: <job>/APPROVAL DRAWING/<AC|AD>/ · เล่มที่ออก: …/_issued/
+   Folder: APPROVAL DRAWINGS\<Job>\  ข้อมูล: _data/approval/<AC|AD>.json · ไฟล์แบบ: <AC|AD>/ · เล่มที่ออก: <AC|AD>/_issued/
    ========================================================================= */
 const AP = (() => {
   const KINDS = {
@@ -19,7 +19,7 @@ const AP = (() => {
   const P = () => A.pk[A.kind];
   const K = () => KINDS[A.kind];
   const jsonPath = k => `${S.project.folder}/${DATA}/approval/${k}.json`;
-  const fileDir = k => `${S.project.folder}/APPROVAL DRAWING/${k}`;
+  const fileDir = k => `${S.project.folder}/${k}`;   // Folder ของโหมดนี้ = APPROVAL DRAWINGS อยู่แล้ว
   const docNo = k => `${S.project.jobNo}-${k}`;
   const today = () => new Date().toISOString().slice(0, 10);
   const addDays = (d, n) => { const t = new Date(d); t.setDate(t.getDate() + (+n || 0)); return t.toISOString().slice(0, 10); };
@@ -99,7 +99,7 @@ const AP = (() => {
   const CSS = `
   .modesw{display:flex;background:var(--navy2);border-radius:10px;padding:3px;margin-left:10px}
   .modesw button{border:0;background:none;color:#cbd5e1;padding:6px 12px;border-radius:8px;white-space:nowrap;font-size:13px}
-  .modesw button.on{background:var(--accent);color:var(--navy);font-weight:700}
+  .modesw button.on{background:var(--accent);color:#fff;font-weight:700}
   .pkbtn .secletter{font-size:13px}
   .revbadge{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:13px;padding:4px 12px;border-radius:20px;background:var(--navy);color:#fff}
   .revbadge.draft{background:#e2e8f0;color:#334155}
@@ -428,7 +428,7 @@ const AP = (() => {
       (await out.copyPages(cache[pr.src], pr.pages)).forEach(pg => out.addPage(pg));
       const bytes = await out.save({ useObjectStreams: false });
       const sig = pr.sig || await sha(bytes);
-      const fname = `${fileDir(A.kind)}/${safeName(pr.dwgNo || pr.title || 'drawing')} Rev${safeName(pr.rev || '-')}.pdf`;
+      const fname = `${fileDir(A.kind)}/${safeName(pr.dwgNo || pr.title || 'drawing')}${pr.rev ? ' Rev' + safeName(pr.rev) : ''}.pdf`;
       await S.store.writeFile(fname, new Blob([bytes], { type: 'application/pdf' }));
       const base = { title: pr.title, dwgNo: pr.dwgNo, rev: pr.rev, file: fname, pages: pr.pages.length, sig, thumb: pr.thumb || '', by: S.user.name, at: Date.now() };
       const ex = pr.target !== 'new' && p.items.find(i => i.id === pr.target);
@@ -525,7 +525,8 @@ const AP = (() => {
     const doc = await PDFDocument.create();
     doc.setTitle(`${docNo(A.kind)} ${cv.heading} ${cv.sub} Rev.${info.rev}`); doc.setAuthor(company); doc.setCreator('Manual Hub');
     const F = await doc.embedFont(StandardFonts.Helvetica), FB = await doc.embedFont(StandardFonts.HelveticaBold);
-    let LOGO = null; try { if (B.logo) LOGO = /^data:image\/png/.test(B.logo) ? await doc.embedPng(B.logo) : await doc.embedJpg(B.logo); } catch {}
+    let LOGO = null; const fitLogo = (mw, mh) => { const k = Math.min(mw / LOGO.width, mh / LOGO.height); return [LOGO.width * k, LOGO.height * k]; };
+    try { if (B.logo) LOGO = /^data:image\/png/.test(B.logo) ? await doc.embedPng(B.logo) : await doc.embedJpg(B.logo); } catch {}
     const W = 595.28, H = 841.89;
     const fit = (s, f, size, maxW) => { s = winAnsi(s); while (s.length > 2 && f.widthOfTextAtSize(s, size) > maxW) s = s.slice(0, -2).trimEnd() + '…'; return s; };
     const txt = (pg, s, x, y, size, f = F, col = NAVY, maxW) => { s = maxW ? fit(s, f, size, maxW) : winAnsi(s); pg.drawText(s, { x, y, size, font: f, color: C(col) }); return f.widthOfTextAtSize(s, size); };
@@ -541,7 +542,7 @@ const AP = (() => {
       txt(pg, title, 50, H - 62, 20, FB, NAVY);
       if (subtitle) txt(pg, subtitle, 50, H - 78, 9, F, GREY);
       let lx = W - 50;
-      if (LOGO) { const s = 38 / LOGO.height; lx = W - 50 - LOGO.width * s; pg.drawImage(LOGO, { x: lx, y: H - 80, width: LOGO.width * s, height: 38 }); lx -= 12; }
+      if (LOGO) { const [lw, lh] = fitLogo(86, 36); lx = W - 50 - lw; pg.drawImage(LOGO, { x: lx, y: H - 80 + (36 - lh) / 2, width: lw, height: lh }); lx -= 12; }
       right(pg, `${docNo(A.kind)}  |  Rev.${info.rev}`, lx, H - 58, 9, FB, NAVY); right(pg, company, lx, H - 70, 7.5, F, GREY);
       pg.drawLine({ start: { x: 50, y: H - 92 }, end: { x: W - 50, y: H - 92 }, thickness: 0.8, color: C([0.85, 0.88, 0.92]) });
       right(pg, `${inf.product || ''} ${inf.rating ? '· ' + inf.rating : ''}`, W - 50, 24, 8, F, GREY);
@@ -555,8 +556,8 @@ const AP = (() => {
     {
       const pg = cover;
       let tx = 50;
-      if (LOGO) { const h = 64, s = h / LOGO.height; pg.drawImage(LOGO, { x: 50, y: H - 102, width: LOGO.width * s, height: h }); tx = 50 + LOGO.width * s + 14; }
-      txt(pg, company.toUpperCase(), tx, H - 66, 14, FB, NAVY, W - tx - 170);
+      if (LOGO) { const [lw, lh] = fitLogo(120, 60); pg.drawImage(LOGO, { x: 50, y: H - 100 + (60 - lh) / 2, width: lw, height: lh }); tx = 50 + lw + 14; }
+      txt(pg, company.toUpperCase(), tx, H - 66, 11.5, FB, NAVY, W - 200 - tx - 12);
       pg.drawRectangle({ x: tx, y: H - 80, width: 34, height: 3, color: C(ACC) });
       // document number block
       const bx = W - 200;
@@ -570,8 +571,6 @@ const AP = (() => {
       const sx = W - 105;
       [175, 145].forEach((r, i) => pg.drawCircle({ x: sx, y: bot, size: r, borderColor: C(LIGHTC), borderWidth: 1, borderOpacity: 0.18 + i * 0.1 }));
       pg.drawCircle({ x: sx, y: bot, size: 108, color: C(ACC) });
-      for (let a = 15; a <= 165; a += 15) { const rad = a * Math.PI / 180;
-        pg.drawLine({ start: { x: sx + Math.cos(rad) * 115, y: bot + Math.sin(rad) * 115 }, end: { x: sx + Math.cos(rad) * 130, y: bot + Math.sin(rad) * 130 }, thickness: 2.2, color: C(ACC), opacity: 0.85 }); }
       // กล่องรหัส Package
       pg.drawRectangle({ x: sx - 34, y: bot + 26, width: 68, height: 40, color: C(NAVY) });
       center(pg, A.kind, sx, bot + 36, 28, FB, WHITE);
@@ -789,7 +788,7 @@ const AP = (() => {
       for (const [title, dwg0, rev0] of list) {
         const dwg = k === 'AC' ? `CD-${project.jobNo}-${dwg0}` : dwg0; const rev = k === 'AC' ? '0' : rev0;
         const bytes = await sheet(title, dwg, rev);
-        const file = `${folder}/APPROVAL DRAWING/${k}/${safeName(dwg)} Rev${safeName(rev || '-')}.pdf`;
+        const file = `${folder}/${k}/${safeName(dwg)} ${rev ? ' Rev' + safeName(rev) : ''}.pdf`;
         await store.writeFile(file, new Blob([bytes], { type: 'application/pdf' }));
         p.items.push({ id: uid(), group: KINDS[k].group, title, dwgNo: dwg, rev, file, pages: 1, sig: await sha(title + dwg + rev), thumb: '', by: 'Demo', at: Date.now(), changeNote: '' });
       }
@@ -812,18 +811,18 @@ const AP = (() => {
     for (const k of ['AD', 'AC']) {
       A.kind = k; const p = A.pk[k]; const is = p.issues[0];
       const bytes = await buildPdf(p, { rev: 0, date: is.date, returnBy: is.returnBy, note: is.note, notes: {}, delNotes: {}, changesRec: is.changes }, false);
-      is.file = `${project.folder}/APPROVAL DRAWING/${k}/_issued/${project.jobNo}_${k}_Rev.0.pdf`;
+      is.file = `${project.folder}/${k}/_issued/${project.jobNo}_${k}_Rev.0.pdf`;
       await store.writeFile(is.file, new Blob([bytes], { type: 'application/pdf' }));
     }
     // AC: ลูกค้าคอมเมนต์ → แก้ 2 แผ่น + เพิ่ม 1 แผ่น (ยังไม่ออก Rev.1) เพื่อสาธิตระบบ Revision
     const pac = A.pk.AC;
     const rev1 = async (i, note) => { const it = pac.items[i]; it.rev = '1'; it.changeNote = note;
-      const bytes = await sheet(it.title, it.dwgNo, '1', 'REVISED: ' + note); it.file = `${project.folder}/APPROVAL DRAWING/AC/${safeName(it.dwgNo)} Rev1.pdf`;
+      const bytes = await sheet(it.title, it.dwgNo, '1', 'REVISED: ' + note); it.file = `${project.folder}/AC/${safeName(it.dwgNo)} Rev1.pdf`;
       await store.writeFile(it.file, new Blob([bytes], { type: 'application/pdf' })); it.sig = await sha(it.file + note); };
     await rev1(7, 'Changed MCB rating of fan motor circuit from 6A to 10A');
     await rev1(15, 'Added spare terminals X1-41 to X1-48');
     { const title = 'Schematic diagram fiber optic connection', dwg = `CD-${project.jobNo}-4S-13`;
-      const bytes = await sheet(title, dwg, '0'); const file = `${project.folder}/APPROVAL DRAWING/AC/${dwg} Rev0.pdf`;
+      const bytes = await sheet(title, dwg, '0'); const file = `${project.folder}/AC/${dwg} Rev0.pdf`;
       await store.writeFile(file, new Blob([bytes], { type: 'application/pdf' }));
       let thumb = ''; try { const dd = await DrawingReader.open(bytes.slice()); thumb = (await DrawingReader.render(await dd.getPage(1), 0.2)).toDataURL('image/jpeg', 0.7); } catch {}
       pac.items.splice(15, 0, { id: uid(), group: '', title, dwgNo: dwg, rev: '0', file, pages: 1, sig: await sha(title), thumb, by: 'Demo', at: Date.now(), changeNote: 'Added as per customer comment' }); }

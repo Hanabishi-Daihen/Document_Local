@@ -63,15 +63,19 @@
 
 ## 5. การจัดเก็บ
 
+Folder ของโหมดนี้ (เลือกได้เอง เช่น `\\192.168.0.26\electrical-ds\2 DESIGN DRAWINGS\APPROVAL DRAWINGS`):
+
 ```
-<Job>\APPROVAL DRAWING\AC\CD-PP1038D-4S-04 Rev0.pdf
-<Job>\APPROVAL DRAWING\AC\CD-PP1038D-4S-04 Rev1.pdf
-<Job>\APPROVAL DRAWING\AC\_issued\PP1038D_AC_Rev.0.pdf
-<Job>\APPROVAL DRAWING\AC\_issued\PP1038D_AC_Rev.1.pdf
-<Job>\_data\approval\AC.json      ← รายการแบบ + ประวัติ Revision + snapshot ของแต่ละ Rev.
+APPROVAL DRAWINGS\PP1038D\AC\CD-PP1038D-4S-04 Rev0.pdf
+APPROVAL DRAWINGS\PP1038D\AC\CD-PP1038D-4S-04 Rev1.pdf
+APPROVAL DRAWINGS\PP1038D\AC\_issued\PP1038D_AC_Rev.0.pdf
+APPROVAL DRAWINGS\PP1038D\AC\_issued\PP1038D_AC_Rev.1.pdf
+APPROVAL DRAWINGS\PP1038D\AD\…
+APPROVAL DRAWINGS\PP1038D\_data\approval\AC.json   ← รายการแบบ + ประวัติ Revision + snapshot ของแต่ละ Rev.
 ```
 
-หลายคนเปิดพร้อมกันได้: ถ้ามีคนบันทึก Package เดียวกันก่อน ระบบจะแจ้งและโหลดข้อมูลล่าสุดแทนการเขียนทับ
+- ใช้โฟลเดอร์งานที่มีอยู่แล้วได้ (ตอนสร้าง Project เลือกจากรายการ "ชื่อโฟลเดอร์งาน") — ไฟล์เดิมในโฟลเดอร์ไม่ถูกแตะ
+- หลายคนเปิดพร้อมกันได้: ถ้ามีคนบันทึก Package เดียวกันก่อน ระบบจะแจ้งและโหลดข้อมูลล่าสุดแทนการเขียนทับ
 
 ## 6. ไลบรารีที่ใช้ (อยู่ใน `app/vendor/`, ทำงานในเครื่อง ไม่ต้องใช้อินเทอร์เน็ต)
 

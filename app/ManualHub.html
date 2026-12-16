@@ -22,7 +22,7 @@ button{cursor:pointer}
 /* top bar */
 .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:16px;height:56px;padding:0 20px;background:var(--navy);color:#fff}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.3px;font-size:16px}
-.brand .logo{width:34px;height:34px;border-radius:8px;background:#fff;display:grid;place-items:center;font-size:15px;overflow:hidden;flex:none}.brand .logo img{max-width:30px;max-height:30px}
+.brand .logo{min-width:34px;height:34px;padding:0 5px;border-radius:8px;background:#fff;display:grid;place-items:center;font-size:15px;overflow:hidden;flex:none}.brand .logo img{max-width:74px;max-height:26px;display:block}
 .secbtn.on{box-shadow:inset 3px 0 0 var(--accent)}
 .brandprev{display:flex;gap:16px;align-items:center}.brandprev .lg{width:110px;height:110px;border:1px dashed var(--line);border-radius:12px;display:grid;place-items:center;background:#fff}.brandprev .lg img{max-width:96px;max-height:96px}
 .sw{display:flex;gap:6px;margin-top:8px}.sw span{width:46px;height:22px;border-radius:6px;border:1px solid var(--line)}
@@ -170,7 +170,10 @@ iframe.preview{width:100%;height:640px;border:1px solid var(--line);border-radiu
    - หลายคนใช้พร้อมกันได้: สถานะเอกสารแยกเป็นไฟล์ละ 1 รายการ (_data/items/<id>.json)
    ========================================================================= */
 
-const SHARE_HINT = String.raw`\\192.168.0.26\electrical-ds\2 DESIGN DRAWINGS\INSTRUCTION MANUAL`;
+const SHARE_HINT = String.raw`\\192.168.0.26\electrical-ds\2 DESIGN DRAWINGS`;
+const MODES = { ap: { key: 'ap', mode: 'approval', icon: '📐', name: 'Approval Drawings', sub: /^APPROVAL[\s_-]*DRAWINGS?$/i },
+  im: { key: 'im', mode: 'im', icon: '📘', name: 'Instruction Manual', sub: /^INSTRUCTION[\s_-]*MANUALS?$/i } };
+const modeKey = m => m === 'approval' ? 'ap' : 'im';
 const DATA = '_data';
 const STATUS = {
   missing:   { th: 'ยังไม่ส่ง',   cls: 'st-missing',   color: '#f59e0b' },
@@ -217,7 +220,8 @@ function colorsFromLogo(src) {
   }; im.onerror = () => res(null); im.src = src; });
 }
 async function loadBrand() {
-  const saved = S.store && S.store.kind === 'fs' ? await S.store.readJSON('_brand/brand.json') : null;
+  let saved = null;
+  for (const st of [S.stores.ap, S.stores.im]) if (!saved && st && st.kind === 'fs') saved = await st.readJSON('_brand/brand.json');
   S.brand = { ...window.MH_BRAND_DEFAULT, ...(saved || {}) }; applyBrandCss();
 }
 
@@ -230,7 +234,7 @@ const idb = {
 
 /* ---------------- storage: Folder กลาง ---------------- */
 class FsStore {
-  constructor(root) { this.root = root; this.kind = 'fs'; this.label = root.name; }
+  constructor(root, label) { this.root = root; this.kind = 'fs'; this.label = label || root.name; }
   async dir(path, create = false) { let h = this.root; for (const p of split(path)) h = await h.getDirectoryHandle(p, { create }); return h; }
   async fh(path, create = false) { const ps = split(path); const n = ps.pop(); return (await this.dir(ps.join('/'), create)).getFileHandle(n, { create }); }
   async readFile(path) { return (await this.fh(path)).getFile(); }
@@ -263,13 +267,14 @@ class MemStore {
 
 /* ---------------- state ---------------- */
 const S = {
-  store: null, projects: [], project: null, items: {}, log: [],
+  stores: { im: null, ap: null }, projects: [], project: null, items: {}, log: [],
   view: 'checklist', sec: 0, q: '', mine: false, stFilter: '',
   mode: localStorage.getItem('mh_mode') || 'approval',
   user: JSON.parse(localStorage.getItem('mh_user') || 'null'),
   buildOut: null,
   brand: { ...window.MH_BRAND_DEFAULT }
 };
+Object.defineProperty(S, 'store', { get() { return S.stores[modeKey(S.mode)]; }, set(v) { S.stores.im = S.stores.ap = v; } });
 const depts = () => (S.project?.departments || MH_DEPARTMENTS);
 const dept = id => depts().find(d => d.id === id) || { id, th: id, en: id, color: '#64748b' };
 const itemState = id => S.items[id] || { status: 'missing' };
@@ -309,8 +314,9 @@ async function loadProjects() {
 async function openProject(folder) {
   const p = await S.store.readJSON(`${folder}/${DATA}/project.json`);
   if (!p) return toast('ไม่พบ project.json');
-  p.folder = folder; S.project = p; localStorage.setItem('mh_last', folder);
-  await refreshItems(); await AP.load(); render();
+  p.folder = folder; S.project = p; localStorage.setItem('mh_last_' + modeKey(S.mode), folder);
+  if (S.mode === 'approval') await AP.load(); else await refreshItems();
+  render();
 }
 async function saveProject() {
   const p = { ...S.project }; delete p.folder;
@@ -376,10 +382,10 @@ async function viewFile(row) {
 
 /* ======================= RENDER ======================= */
 function render() {
-  if (!S.store) return renderWelcome();
+  if (!S.stores.im && !S.stores.ap) return renderWelcome();
   if (!S.user) return renderProfile(true);
   const app = $('#app');
-  const dotCls = S.store.kind === 'fs' ? 'dot' : 'dot demo';
+  const dotCls = !S.store ? 'dot demo' : S.store.kind === 'fs' ? 'dot' : 'dot demo';
   app.innerHTML = `
   <div class="top">
     <div class="brand"><div class="logo">${logoImg()}</div><div>Manual Hub<small>${esc(S.brand.company || "Instruction Manual Builder")}</small></div></div>
@@ -393,12 +399,13 @@ function render() {
         .map(([k, t]) => `<button data-view="${k}" class="${S.view === k ? 'on' : ''}">${t}</button>`).join('')}
     </div>` : ''}
     <div class="spacer"></div>
-    <div class="conn" title="${esc(S.store.label)}"><span class="${dotCls}"></span>${esc(S.store.label)}</div>
+    <button class="conn" id="connBtn" title="เปลี่ยน Folder กลาง" style="background:none;border:0;color:#fff;cursor:pointer"><span class="${dotCls}"></span>${esc(S.store ? S.store.label : 'ยังไม่ได้เลือก Folder')} ▾</button>
     <button class="iconbtn" id="refreshBtn" title="โหลดข้อมูลล่าสุด" style="color:#cbd5e1">⟳</button>
     <button class="userchip" id="userBtn"><span class="avatar" style="background:${dept(S.user.dept).color}">${esc(S.user.name.slice(0, 2).toUpperCase())}</span>${esc(S.user.name)} · ${esc(dept(S.user.dept).th)}</button>
   </div>
-  ${S.project ? (S.mode === 'approval' ? `<div class="wrap">${AP.side()}<div class="main" id="main">${AP.main()}</div></div>` : `<div class="wrap">${renderSide()}<div class="main" id="main">${renderMain()}</div></div>`)
-    : `<div class="empty"><h2>ยังไม่มี Project</h2><p>เริ่มจากสร้าง Project ใหม่ (เช่น Job No. PP0990D) ระบบจะสร้างรายการเอกสารตาม Template 4 Section ให้อัตโนมัติ</p><button class="btn pri big" id="newProjBtn">＋ สร้าง Project ใหม่</button></div>`}
+  ${!S.store ? `<div class="empty"><h2>${MODES[modeKey(S.mode)].icon} ยังไม่ได้เลือก Folder สำหรับ ${MODES[modeKey(S.mode)].name}</h2><p>เลือกโฟลเดอร์ที่เก็บงาน ${MODES[modeKey(S.mode)].name} (เช่น ${esc(SHARE_HINT)}\${MODES[modeKey(S.mode)].name.toUpperCase()})</p><button class="btn pri big" id="pickModeBtn">📁 เลือก Folder</button></div>`
+  : S.project ? (S.mode === 'approval' ? `<div class="wrap">${AP.side()}<div class="main" id="main">${AP.main()}</div></div>` : `<div class="wrap">${renderSide()}<div class="main" id="main">${renderMain()}</div></div>`)
+    : `<div class="empty"><h2>ยังไม่มี Project ใน ${esc(S.store.label)}</h2><p>สร้าง Project ใหม่ หรือเลือกโฟลเดอร์งานที่มีอยู่แล้ว (เช่น Job No. PP1038D)</p><button class="btn pri big" id="newProjBtn">＋ สร้าง Project ใหม่</button></div>`}
   `;
   bindTop();
 }
@@ -608,8 +615,10 @@ function bindTop() {
   document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { S.view = b.dataset.view; render(); });
   document.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => { S.view = 'checklist'; S.sec = +b.dataset.sec; render(); window.scrollTo(0, 0); });
   $('#userBtn').onclick = () => renderProfile(false);
-  $('#refreshBtn').onclick = async () => { if (S.project) { await refreshItems(); await AP.load(); render(); toast('อัปเดตข้อมูลล่าสุดแล้ว'); } };
-  document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { S.mode = b.dataset.mode; localStorage.setItem('mh_mode', S.mode); render(); });
+  $('#refreshBtn').onclick = async () => { if (S.store && S.project) { await refreshItems(); await AP.load(); render(); toast('อัปเดตข้อมูลล่าสุดแล้ว'); } };
+  document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => switchMode(b.dataset.mode));
+  if ($('#connBtn')) $('#connBtn').onclick = folderDialog;
+  if ($('#pickModeBtn')) $('#pickModeBtn').onclick = () => pickFolder(modeKey(S.mode));
   if (!S.project) return;
   if (S.mode === 'approval') return AP.bind();
   const q = $('#q'); if (q) q.oninput = e => { S.q = e.target.value; $('#main').innerHTML = renderMain(); bindMain(); };
@@ -657,7 +666,7 @@ function bindMain() {
     $('#bLogoColors').onclick = async () => { readForm(); const c = await colorsFromLogo(S.brand.logo); if (!c) return toast('ดึงสีจากโลโก้ไม่ได้');
       Object.assign(S.brand, c); applyBrandCss(); render(); toast('ตั้งสีตามโลโก้แล้ว'); };
     $('#bSave').onclick = async () => { readForm(); applyBrandCss();
-      try { await S.store.writeJSON('_brand/brand.json', S.brand); toast('บันทึกแบรนด์แล้ว'); } catch (e) { toast('บันทึกไม่สำเร็จ: ' + e.message); } render(); };
+      try { for (const st of new Set([S.stores.ap, S.stores.im].filter(Boolean))) await st.writeJSON('_brand/brand.json', S.brand); toast('บันทึกแบรนด์แล้ว'); } catch (e) { toast('บันทึกไม่สำเร็จ: ' + e.message); } render(); };
     $('#bReset').onclick = () => { S.brand = { ...window.MH_BRAND_DEFAULT }; applyBrandCss(); render(); toast('คืนค่าเริ่มต้นแล้ว (ยังไม่บันทึก)'); };
     $('#bPrev').onclick = () => { readForm(); applyBrandCss(); S.view = 'build'; render(); buildManual(true); };
   }
@@ -695,24 +704,45 @@ function renderProfile(first) {
 
 function newProjectDialog() {
   modal(`<div class="dh">สร้าง Project ใหม่</div><div class="db">
-    <p class="meta" style="margin-top:0">ระบบจะสร้างโฟลเดอร์ใหม่ใน Folder กลางตาม Job No. และสร้างรายการเอกสารจาก Template 4 Section (แก้ไขภายหลังได้)</p>
+    <p class="meta" style="margin-top:0">สร้างใน: <b>${esc(S.store.label)}</b> · ใช้โฟลเดอร์งานที่มีอยู่แล้วได้ (เลือกจากรายการ) หรือพิมพ์ชื่อใหม่</p>
     <div class="form">
-      <label>Job No. *<input id="pJob" placeholder="PP0990D"></label><label>Revision<input id="pRev" value="0"></label>
+      <label>Job No. *<input id="pJob" placeholder="PP1038D"></label>
+      <label>ชื่อโฟลเดอร์งาน<input id="pFolder" list="pFolders" placeholder="= Job No."><datalist id="pFolders"></datalist></label>
+      <label>Revision<input id="pRev" value="0"></label><span></span>
       <label>Product<input id="pProd" value="POWER TRANSFORMER"></label><label>Rating<input id="pRat" placeholder="120/130 MVA, 33/132 kV"></label>
       <label>Customer<input id="pCus"></label><label>Project name<input id="pName"></label>
-      <label class="full">บริษัทผู้ผลิต<input id="pCo" value="DAIHEN ELECTRIC CO., LTD."></label>
+      <label>Serial No.<input id="pSerial" placeholder="PP1038D01"></label>
+      <label>บริษัทผู้ผลิต<input id="pCo" value="DAIHEN ELECTRIC CO., LTD."></label>
     </div></div>
     <div class="df"><button class="btn" id="pCancel">ยกเลิก</button><button class="btn pri" id="pOk">สร้าง Project</button></div>`, m => {
     m.querySelector('#pCancel').onclick = () => { closeModal(); render(); };
+    S.store.list('', 'directory').then(ds => { const have = new Set(S.projects.map(p => p.folder));
+      m.querySelector('#pFolders').innerHTML = ds.filter(d => !d.startsWith('_') && !have.has(d)).sort().map(d => `<option value="${esc(d)}">`).join(''); });
+    const fill = async () => {   // ดึงข้อมูลจาก Project เดียวกันในอีกโหมด (ถ้ามี)
+      const job = m.querySelector('#pJob').value.trim().toUpperCase(); if (!job) return;
+      const other = S.stores[modeKey(S.mode) === 'ap' ? 'im' : 'ap']; if (!other || other === S.store) return;
+      for (const d of (await other.list('', 'directory')).filter(d => d.toUpperCase().includes(job))) {
+        const pj = await other.readJSON(`${d}/${DATA}/project.json`);
+        if (pj && pj.jobNo === job) { const i = pj.info || {};
+          [['pRat', 'rating'], ['pCus', 'customer'], ['pName', 'projectName'], ['pProd', 'product']].forEach(([id, k]) => { const el = m.querySelector('#' + id); if (!el.value || el.value === 'POWER TRANSFORMER') el.value = i[k] || el.value; });
+          m.querySelector('#pSerial') && (m.querySelector('#pSerial').value = i.serialNo || '');
+          toast('ดึงข้อมูลจาก Project ' + job + ' ในอีกโหมดแล้ว'); return; }
+      }
+    };
+    m.querySelector('#pJob').onchange = fill;
+    m.querySelector('#pFolder').onchange = () => { const f = m.querySelector('#pFolder').value; const jm = f.toUpperCase().match(/[A-Z]{1,3}\d{3,}[A-Z]?/);
+      if (jm && !m.querySelector('#pJob').value) { m.querySelector('#pJob').value = jm[0]; fill(); } };
     m.querySelector('#pOk').onclick = async () => {
       const jobNo = safeName(m.querySelector('#pJob').value.trim().toUpperCase()); if (!jobNo) return toast('กรุณากรอก Job No.');
-      if (S.projects.some(p => p.folder === jobNo)) return toast('มี Project นี้อยู่แล้ว');
+      const folderName = safeName(m.querySelector('#pFolder').value.trim() || jobNo);
+      if (S.projects.some(p => p.folder === folderName)) return toast('มี Project นี้อยู่แล้ว');
       const info = { jobNo, rev: m.querySelector('#pRev').value, product: m.querySelector('#pProd').value, rating: m.querySelector('#pRat').value,
         customer: m.querySelector('#pCus').value, projectName: m.querySelector('#pName').value, company: m.querySelector('#pCo').value,
         date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' }), serialNo: '', preparedBy: S.user.name, checkedBy: '', approvedBy: '', approverTitle: '' };
+      info.serialNo = m.querySelector('#pSerial').value.trim();
       const p = newProjectFromTemplate(info);
-      await S.store.writeJSON(`${jobNo}/${DATA}/project.json`, p);
-      await loadProjects(); closeModal(); S.view = 'checklist'; S.sec = 0; await openProject(jobNo); toast('สร้าง Project แล้ว');
+      await S.store.writeJSON(`${folderName}/${DATA}/project.json`, p);
+      await loadProjects(); closeModal(); S.view = 'checklist'; S.sec = 0; await openProject(folderName); toast('สร้าง Project แล้ว');
     };
   });
 }
@@ -769,6 +799,7 @@ async function buildManual(previewOnly) {
   doc.setTitle(`${P.jobNo} Instruction Manual Rev.${info.rev || 0}`); doc.setAuthor(info.company || S.brand.company || ''); doc.setCreator('Manual Hub');
   const F = await doc.embedFont(StandardFonts.Helvetica), FB = await doc.embedFont(StandardFonts.HelveticaBold);
   let LOGO = null;
+  const fitLogo = (mw, mh) => { const k = Math.min(mw / LOGO.width, mh / LOGO.height); return [LOGO.width * k, LOGO.height * k]; };
   try { if (B.logo) LOGO = /^data:image\/png/.test(B.logo) ? await doc.embedPng(B.logo) : await doc.embedJpg(B.logo); } catch (e) { log('โหลดโลโก้ไม่สำเร็จ: ' + e.message); }
   const txt = (pg, s, x, y, size, font = F, color = NAVY, maxW) => {
     s = winAnsi(s);
@@ -917,7 +948,7 @@ async function buildManual(previewOnly) {
     pg.drawRectangle({ x: 0, y: H - 13, width: W * 0.35, height: 3, color: C(ACC) });
     txt(pg, title, 50, H - 64, 20, FB, NAVY);
     let lx = W - 50;
-    if (LOGO) { const s = 40 / LOGO.height; lx = W - 50 - LOGO.width * s; pg.drawImage(LOGO, { x: lx, y: H - 80, width: LOGO.width * s, height: 40 }); lx -= 14; }
+    if (LOGO) { const [lw, lh] = fitLogo(90, 38); lx = W - 50 - lw; pg.drawImage(LOGO, { x: lx, y: H - 80 + (38 - lh) / 2, width: lw, height: lh }); lx -= 14; }
     right(pg, `${P.jobNo} IM  |  Rev.${info.rev || 0}`, lx, H - 60, 9, FB, NAVY);
     right(pg, company, lx, H - 72, 7.5, F, GREY);
     pg.drawLine({ start: { x: 50, y: H - 90 }, end: { x: W - 50, y: H - 90 }, thickness: 0.8, color: C([0.85, 0.88, 0.92]) });
@@ -933,8 +964,8 @@ async function buildManual(previewOnly) {
     const [W, H] = A4; const WHITE = [1, 1, 1];
     /* --- header: logo + company + ref --- */
     let tx = 50;
-    if (LOGO) { const h = 74, s = h / LOGO.height; pg.drawImage(LOGO, { x: 50, y: H - 112, width: LOGO.width * s, height: h }); tx = 50 + LOGO.width * s + 16; }
-    txt(pg, company.toUpperCase(), tx, H - 70, 15, FB, NAVY, W - tx - 170);
+    if (LOGO) { const [lw, lh] = fitLogo(130, 70); pg.drawImage(LOGO, { x: 50, y: H - 110 + (70 - lh) / 2, width: lw, height: lh }); tx = 50 + lw + 16; }
+    txt(pg, company.toUpperCase(), tx, H - 70, 13, FB, NAVY, W - tx - 170);
     if (B.tagline) txt(pg, B.tagline, tx, H - 86, 9, F, GREY, W - tx - 170);
     pg.drawRectangle({ x: tx, y: H - 100, width: 36, height: 3, color: C(ACC) });
     right(pg, 'DOCUMENT NO.', W - 50, H - 58, 7, FB, GREY);
@@ -946,9 +977,7 @@ async function buildManual(previewOnly) {
     const sx = W - 120;
     [200, 165].forEach((r, i) => pg.drawCircle({ x: sx, y: bot, size: r, borderColor: C(LIGHTC), borderWidth: 1, borderOpacity: 0.18 + i * 0.1 }));
     pg.drawCircle({ x: sx, y: bot, size: 125, color: C(ACC) });
-    for (let a = 15; a <= 165; a += 15) { const rad = a * Math.PI / 180;
-      pg.drawLine({ start: { x: sx + Math.cos(rad) * 132, y: bot + Math.sin(rad) * 132 }, end: { x: sx + Math.cos(rad) * 150, y: bot + Math.sin(rad) * 150 }, thickness: 2.5, color: C(ACC), opacity: 0.85 }); }
-    pg.drawRectangle({ x: 0, y: 0, width: W, height: bot, color: C(WHITE) });   // ตัดครึ่งล่างของดวงอาทิตย์
+    pg.drawRectangle({ x: 0, y: 0, width: W, height: bot, color: C(WHITE) });   // ตัดครึ่งล่างของวงกลม
     pg.drawRectangle({ x: 0, y: bot - 6, width: W * 0.45, height: 6, color: C(ACC) });
     txt(pg, 'INSTRUCTION', 50, top - 92, 42, FB, WHITE);
     txt(pg, 'MANUAL', 50, top - 140, 42, FB, ACC);
@@ -990,14 +1019,14 @@ async function buildManual(previewOnly) {
   function drawDivider(pg, s, chs) {
     const [W, H] = A4;
     pg.drawRectangle({ x: 0, y: 0, width: 190, height: H, color: C(NAVY) });
-    pg.drawCircle({ x: 95, y: 0, size: 70, color: C(ACC) });    // อาทิตย์ขึ้นที่มุมล่าง
+    pg.drawCircle({ x: 95, y: 0, size: 70, color: C(ACC) });    // วงกลมตกแต่งมุมล่าง
     pg.drawRectangle({ x: 190, y: 0, width: 6, height: H, color: C(ACC) });
     txt(pg, 'SECTION', 40, H - 140, 14, FB, LIGHTC);
     txt(pg, s.code, 36, H - 290, 150, FB, [1, 1, 1]);
     let y = wrap(pg, s.title, 236, H - 150, 26, FB, NAVY, W - 290, 32);
     y -= 20; pg.drawLine({ start: { x: 236, y }, end: { x: W - 50, y }, thickness: 1.2, color: C(ACC) }); y -= 30;
     chs.forEach(c => { txt(pg, c.label, 236, y, 11, FB, ACCT); txt(pg, c.title, 276, y, 11, F, NAVY, W - 380); right(pg, c.page == null ? '-' : 'p. ' + (c.page + 1), W - 50, y, 10, F, GREY); y -= 24; });
-    if (LOGO) { const h = 54, sc = h / LOGO.height; pg.drawImage(LOGO, { x: W - 50 - LOGO.width * sc, y: 48, width: LOGO.width * sc, height: h }); }
+    if (LOGO) { const [lw, lh] = fitLogo(120, 54); pg.drawImage(LOGO, { x: W - 50 - lw, y: 48, width: lw, height: lh }); }
     txt(pg, `${P.jobNo}  |  ${info.product || ''}`, 40, H - 40, 8, F, LIGHTC);
   }
   function addOutline(doc, items) {
@@ -1036,50 +1065,116 @@ function showOut(bytes, name, saved) {
   if (S.view === 'build') { $('#main').innerHTML = renderMain(); bindMain(); }
 }
 
-/* ======================= WELCOME / CONNECT ======================= */
+/* ======================= WELCOME / CONNECT =======================
+   แต่ละโหมดใช้ Folder ของตัวเอง เช่น
+     📐 Approval Drawings  → \\192.168.0.26\electrical-ds\2 DESIGN DRAWINGS\APPROVAL DRAWINGS
+     📘 Instruction Manual → \\192.168.0.26\electrical-ds\2 DESIGN DRAWINGS\INSTRUCTION MANUAL
+   เลือก "2 DESIGN DRAWINGS" ครั้งเดียว ระบบจับคู่โฟลเดอร์ย่อยให้เอง · หรือเลือกแยกทีละโหมดก็ได้
+   เก็บเป็น { h: handle ที่ผู้ใช้เลือก, path: [โฟลเดอร์ย่อย] } เพื่อขออนุญาตครั้งเดียวต่อ handle */
+async function loadCfg() {
+  let c = await idb.get('roots2').catch(() => null);
+  if (!c) { const old = await idb.get('root').catch(() => null); if (old) c = { im: { h: old, path: [] } }; }
+  return c || {};
+}
+const cfgLabel = e => e ? [e.h.name, ...e.path].join(' › ') : '';
+async function subDirs(h) { const out = []; try { for await (const [n, x] of h.entries()) if (x.kind === 'directory') out.push(n); } catch {} return out; }
+async function pickFolder(which) {        // which: 'both' | 'ap' | 'im'
+  let h;
+  try { h = await window.showDirectoryPicker({ id: 'manualhub', mode: 'readwrite' }); }
+  catch (e) { if (e.name !== 'AbortError') toast('เลือกโฟลเดอร์ไม่สำเร็จ: ' + e.message, 5000); return; }
+  const cfg = await loadCfg(); const subs = await subDirs(h); const found = [];
+  for (const k of which === 'both' ? ['ap', 'im'] : [which]) {
+    const sub = subs.find(n => MODES[k].sub.test(n));
+    if (sub) { cfg[k] = { h, path: [sub] }; found.push(`${MODES[k].name} → ${sub}`); }
+    else if (which !== 'both') cfg[k] = { h, path: [] };
+  }
+  if (which === 'both' && !found.length) { cfg.ap = cfg.ap || { h, path: [] }; cfg.im = cfg.im || { h, path: [] }; if (!confirm(`ไม่พบโฟลเดอร์ย่อย APPROVAL DRAWINGS / INSTRUCTION MANUAL ใน "${h.name}"\nใช้ "${h.name}" เป็น Folder ของทั้งสองโหมดหรือไม่?`)) return; cfg.ap = { h, path: [] }; cfg.im = { h, path: [] }; }
+  await idb.set('roots2', cfg);
+  if (found.length) toast('จับคู่อัตโนมัติ: ' + found.join(' · '), 4500);
+  await connect(cfg, true);
+}
+async function connect(cfg, fresh) {
+  const done = [];
+  for (const k of ['ap', 'im']) {
+    const e = cfg[k]; if (!e) { S.stores[k] = null; continue; }
+    let perm = 'granted';
+    try {
+      const prev = [];
+      for (const d of done) if (await d.h.isSameEntry(e.h)) prev.push(d);
+      if (prev.length) perm = prev[0].perm;
+      else { perm = await e.h.queryPermission({ mode: 'readwrite' }); if (perm !== 'granted') perm = await e.h.requestPermission({ mode: 'readwrite' }); }
+      done.push({ h: e.h, perm });
+      if (perm !== 'granted') { S.stores[k] = null; continue; }
+      let d = e.h; for (const p of e.path) d = await d.getDirectoryHandle(p, { create: true });
+      S.stores[k] = new FsStore(d, cfgLabel(e));
+    } catch (err) { S.stores[k] = null; toast(`เชื่อมต่อ ${MODES[k].name} ไม่สำเร็จ: ${err.message}`, 5000); }
+  }
+  if (!S.stores.ap && !S.stores.im) { toast('ไม่ได้รับสิทธิ์เขียนไฟล์'); return renderWelcome(); }
+  if (!S.stores[modeKey(S.mode)]) S.mode = S.stores.ap ? 'approval' : 'im';
+  await loadBrand(); await switchMode(S.mode);
+  clearInterval(S._poll);
+  S._poll = setInterval(async () => { if (S.store && S.project && !$('#modal').innerHTML && (S.mode === 'approval' || S.view !== 'settings')) {
+    if (S.mode === 'approval') await AP.load(); else await refreshItems();
+    if (S.view !== 'build') { const y = window.scrollY; render(); window.scrollTo(0, y); } } }, 45000);
+}
+async function switchMode(mode) {
+  S.mode = mode; localStorage.setItem('mh_mode', mode); S.project = null; S.projects = [];
+  if (!S.store) return render();
+  await loadProjects();
+  const last = localStorage.getItem('mh_last_' + modeKey(mode)) || localStorage.getItem('mh_last');
+  const pick = S.projects.find(p => p.folder === last) || S.projects[0];
+  if (pick) await openProject(pick.folder); else render();
+}
+async function folderDialog() {
+  const cfg = S.store && S.store.kind === 'mem' ? {} : await loadCfg();
+  const row = k => `<div class="card pad" style="margin-bottom:10px;display:flex;align-items:center;gap:12px">
+      <span style="font-size:22px">${MODES[k].icon}</span><div style="flex:1"><b>${MODES[k].name}</b><div class="meta">${S.stores[k] && S.stores[k].kind === 'mem' ? 'โหมดสาธิต' : esc(cfgLabel(cfg[k]) || 'ยังไม่ได้เลือก')}</div></div>
+      <span class="${S.stores[k] ? 'dot' : 'dot demo'}"></span><button class="btn" data-pick="${k}">เลือก Folder…</button></div>`;
+  modal(`<div class="dh">Folder กลาง</div><div class="db">
+    <p class="meta" style="margin-top:0">แต่ละโหมดเก็บไฟล์คนละโฟลเดอร์ได้ · ถ้าเลือก <b>2 DESIGN DRAWINGS</b> ระบบจะจับคู่โฟลเดอร์ย่อย APPROVAL DRAWINGS และ INSTRUCTION MANUAL ให้อัตโนมัติ</p>
+    ${row('ap')}${row('im')}
+    <div class="path" style="margin-top:6px"><span>${esc(SHARE_HINT)}</span><button class="btn" id="fdCopy">คัดลอก</button></div>
+  </div><div class="df"><button class="btn" id="fdBoth">📁 เลือกโฟลเดอร์หลัก (จับคู่อัตโนมัติ)</button><button class="btn pri" id="fdClose">ปิด</button></div>`, m => {
+    m.querySelector('#fdClose').onclick = () => { closeModal(); render(); };
+    m.querySelector('#fdCopy').onclick = () => navigator.clipboard?.writeText(SHARE_HINT).then(() => toast('คัดลอก path แล้ว'));
+    m.querySelector('#fdBoth').onclick = async () => { closeModal(); await pickFolder('both'); };
+    m.querySelectorAll('[data-pick]').forEach(b => b.onclick = async () => { closeModal(); await pickFolder(b.dataset.pick); });
+  });
+}
 async function renderWelcome() {
-  const saved = await idb.get('root').catch(() => null);
+  const cfg = await loadCfg();
   const fsOK = 'showDirectoryPicker' in window;
+  const has = cfg.ap || cfg.im;
   $('#app').innerHTML = `<div class="welcome"><div class="wbox">
-    <div class="brand" style="color:var(--navy)"><div class="logo" style="border:1px solid var(--line)">${logoImg()}</div><div>Manual Hub<small style="color:var(--muted)">Instruction Manual Builder</small></div></div>
-    <h1>รวบรวมเอกสารทำ Instruction Manual — ทุกฝ่าย ในที่เดียว</h1>
-    <p>แต่ละฝ่ายแนบเอกสารตามรายการของตัวเอง → Document Control ตรวจ/อนุมัติ → กดปุ่มเดียวได้เล่ม Manual PDF ฉบับสมบูรณ์ พร้อมปก สารบัญ เลขหน้า และ Bookmark ไฟล์ทั้งหมดเก็บที่ Folder กลาง:</p>
+    <div class="brand" style="color:var(--navy)"><div class="logo" style="border:1px solid var(--line)">${logoImg()}</div><div>Manual Hub<small style="color:var(--muted)">Approval Drawing · Instruction Manual</small></div></div>
+    <h1>ระบบจัดทำเอกสาร Approval Drawing และ Instruction Manual</h1>
+    <p>เลือก Folder กลางครั้งเดียว — ถ้าเลือก <b>2 DESIGN DRAWINGS</b> ระบบจะจับคู่โฟลเดอร์ย่อยให้อัตโนมัติ หรือเลือกแยกทีละโหมดก็ได้</p>
     <div class="path"><span>${esc(SHARE_HINT)}</span><button class="btn" id="copyPath">คัดลอก</button></div>
-    <div class="steps">
-      <div class="step"><b>ขั้นที่ 1</b>กด "เชื่อมต่อ Folder กลาง"</div>
-      <div class="step"><b>ขั้นที่ 2</b>วาง path ด้านบนในช่อง Address ของหน้าต่างเลือกโฟลเดอร์ แล้วกด Select Folder</div>
-      <div class="step"><b>ขั้นที่ 3</b>กด "Allow / อนุญาต" ให้แก้ไขไฟล์ (ทำครั้งเดียว ครั้งต่อไปกดปุ่มเดียว)</div>
+    <div class="steps" style="grid-template-columns:1fr 1fr">
+      ${['ap', 'im'].map(k => `<div class="step"><b>${MODES[k].icon} ${MODES[k].name}</b>${cfg[k] ? esc(cfgLabel(cfg[k])) : '<span class="meta">ยังไม่ได้เลือก</span>'}
+        <div style="margin-top:8px"><button class="btn" data-pick="${k}" ${fsOK ? '' : 'disabled'}>เลือก Folder…</button></div></div>`).join('')}
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
-      ${saved ? `<button class="btn pri big" id="reconnect">🔗 เชื่อมต่อ "${esc(saved.name)}" อีกครั้ง</button>` : ''}
-      <button class="btn ${saved ? '' : 'pri'} big" id="connect" ${fsOK ? '' : 'disabled'}>📁 เชื่อมต่อ Folder กลาง</button>
+      ${has ? `<button class="btn pri big" id="reconnect">🔗 เชื่อมต่อ</button>` : ''}
+      <button class="btn ${has ? '' : 'pri'} big" id="connect" ${fsOK ? '' : 'disabled'}>📁 เลือกโฟลเดอร์หลัก (2 DESIGN DRAWINGS)</button>
       <button class="btn big" id="demo">▶ ลองโหมดสาธิต</button>
     </div>
+    <p class="meta" style="margin-bottom:0">วิธีเลือก: กดปุ่ม → วาง path ในช่อง Address ของหน้าต่างเลือกโฟลเดอร์ → Select Folder → Allow (ทำครั้งเดียว ครั้งต่อไปกด "เชื่อมต่อ")</p>
     ${fsOK ? '' : '<div class="warnbox">เบราว์เซอร์นี้ไม่รองรับการเขียนไฟล์ลง Folder กลาง — กรุณาเปิดไฟล์นี้ด้วย <b>Microsoft Edge</b> หรือ <b>Google Chrome</b> (ใช้โหมดสาธิตได้)</div>'}
   </div></div>`;
   $('#copyPath').onclick = () => navigator.clipboard?.writeText(SHARE_HINT).then(() => toast('คัดลอก path แล้ว — วางในหน้าต่างเลือกโฟลเดอร์'));
   $('#demo').onclick = startDemo;
-  $('#connect').onclick = async () => {
-    try { const h = await window.showDirectoryPicker({ id: 'manualhub', mode: 'readwrite' }); await idb.set('root', h); await startFs(h); }
-    catch (e) { if (e.name !== 'AbortError') toast('เชื่อมต่อไม่สำเร็จ: ' + e.message, 5000); }
-  };
-  if (saved) $('#reconnect').onclick = async () => {
-    try { const p = await saved.requestPermission({ mode: 'readwrite' }); if (p === 'granted') await startFs(saved); else toast('ไม่ได้รับสิทธิ์เขียนไฟล์'); }
-    catch (e) { toast('เชื่อมต่อไม่สำเร็จ: ' + e.message, 5000); }
-  };
-}
-async function startFs(handle) {
-  S.store = new FsStore(handle); await loadBrand(); await loadProjects();
-  const last = localStorage.getItem('mh_last');
-  const pick = S.projects.find(p => p.folder === last) || S.projects[0];
-  if (pick) await openProject(pick.folder); else render();
-  clearInterval(S._poll);
-  S._poll = setInterval(async () => { if (S.project && !$('#modal').innerHTML && (S.mode === 'approval' || S.view !== 'settings')) { await refreshItems(); await AP.load(); if (S.view !== 'build') { const y = window.scrollY; render(); window.scrollTo(0, y); } } }, 45000);
+  $('#connect').onclick = () => pickFolder('both');
+  document.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => pickFolder(b.dataset.pick));
+  if (has) $('#reconnect').onclick = () => connect(cfg);
 }
 
 /* ---------------- demo data ---------------- */
 async function startDemo() {
-  S.store = new MemStore(); await loadBrand();
+  const wantMode = S.mode;
+  S.stores = { ap: new MemStore(), im: new MemStore() };
+  S.stores.ap.label = 'สาธิต › APPROVAL DRAWINGS'; S.stores.im.label = 'สาธิต › INSTRUCTION MANUAL';
+  await loadBrand(); S.mode = 'im';
   if (!S.user) S.user = { name: 'Demo User', dept: 'DC', reviewer: true };
   const info = { jobNo: 'PP0990D', rev: '1', product: 'POWER TRANSFORMER', rating: '120/130 MVA, 33/132 kV', customer: 'ETD ENERGY SDN BHD',
     projectName: 'CAHAYA PETRA SDN BHD PROJECT', serialNo: 'PP0990D01', date: '25 September 2026', company: 'DAIHEN ELECTRIC CO., LTD.',
@@ -1118,13 +1213,11 @@ async function startDemo() {
   const info2 = { jobNo: 'PP1038D', rev: '0', product: 'POWER TRANSFORMER', rating: '25/33 MVA, 69/13.8 kV', customer: 'DAVAO LIGHT AND POWER CO., INC.',
     projectName: 'DAVAO LIGHT AND POWER CO., INC. PROJECT', serialNo: 'PP1038D01', date: '3 July 2026', company: 'DAIHEN ELECTRIC CO., LTD.',
     preparedBy: '', checkedBy: '', approvedBy: '', approverTitle: '' };
+  S.mode = 'approval';
   const p2 = newProjectFromTemplate(info2); p2.folder = 'PP1038D';
   await S.store.writeJSON(`PP1038D/${DATA}/project.json`, p2);
   await AP.seedDemo(S.store, p2);
-  S.projects.push({ folder: 'PP1038D', jobNo: 'PP1038D', name: info2.projectName });
-  if (S.mode === 'approval') { await openProject('PP1038D'); return; }
-  await AP.load();
-  render();
+  await switchMode(wantMode);
 }
 
 /* boot (หลังโหลด approval.js) */
